@@ -32,6 +32,13 @@ describe("alg.tarjan", () => {
         g.setNode("f");
         expect(sort(tarjan(g))).toEqual([["a", "b"], ["c", "d", "e"], ["f"]]);
     });
+
+    it("handles prototype property node ids", () => {
+        const g = new Graph();
+        g.setPath(["toString", "__proto__", "toString"]);
+        g.setNode("constructor");
+        expect(sort(tarjan(g))).toEqual([["__proto__", "toString"], ["constructor"]]);
+    });
 });
 
 // A helper that sorts components and their contents

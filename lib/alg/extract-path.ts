@@ -10,15 +10,13 @@ export function extractPath(
     source: string,
     destination: string
 ): ExtractedPath {
-    if (shortestPaths[source]?.predecessor !== '') {
+    const sourcePath = getOwnPath(shortestPaths, source);
+    if (sourcePath?.predecessor !== '' || sourcePath.distance !== 0) {
         throw new Error("Invalid source vertex");
     }
-    if (shortestPaths[destination]?.predecessor === '' && destination !== source) {
-        throw new Error("Invalid destination vertex");
-    }
 
-    const destPath = shortestPaths[destination];
-    if (!destPath) {
+    const destPath = getOwnPath(shortestPaths, destination);
+    if (!destPath || !Number.isFinite(destPath.distance)) {
         throw new Error("Invalid destination vertex");
     }
 
@@ -28,20 +26,28 @@ export function extractPath(
     };
 }
 
+function getOwnPath(shortestPaths: Record<string, Path>, key: string): Path | undefined {
+    return Object.prototype.hasOwnProperty.call(shortestPaths, key) ? shortestPaths[key] : undefined;
+}
+
 function runExtractPath(
     shortestPaths: Record<string, Path>,
     source: string,
     destination: string
 ): string[] {
     const path: string[] = [];
-    let currentNode: string | undefined = destination;
+    const visited = new Set<string>();
+    let currentNode = destination;
 
-    while (currentNode !== undefined && currentNode !== source) {
+    while (currentNode !== source) {
+        const entry = getOwnPath(shortestPaths, currentNode);
+        if (!entry || visited.has(currentNode)) {
+            throw new Error("Invalid destination vertex");
+        }
+        visited.add(currentNode);
         path.push(currentNode);
-        currentNode = shortestPaths[currentNode]?.predecessor;
+        currentNode = entry.predecessor;
     }
-    if (currentNode === source) {
-        path.push(source);
-    }
+    path.push(source);
     return path.reverse();
 }

@@ -117,6 +117,18 @@ export function tests(sp: (g: Graph, weightFn?: WeightFunction, edgeFn?: EdgeFun
                 }
             });
         });
+
+        it("handles prototype property node ids", () => {
+            const g = new Graph();
+            g.setPath(["toString", "constructor", "__proto__"]);
+
+            const results = sp(g);
+            expect(Object.prototype.hasOwnProperty.call(results, "__proto__")).toBe(true);
+            expect(results["valueOf"]).toBeUndefined();
+            expect(results["toString"]?.["__proto__"]).toEqual({distance: 2, predecessor: "constructor"});
+            expect(results["__proto__"]?.["toString"]).toEqual({distance: Number.POSITIVE_INFINITY, predecessor: ''});
+            expect(results["toString"]?.["valueOf"]).toBeUndefined();
+        });
     });
 }
 

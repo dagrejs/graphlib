@@ -78,6 +78,14 @@ describe("Graph", () => {
             g.setNode("d");
             expect(g.sources().sort()).toEqual(["a", "d"]);
         });
+
+        it("returns only isolated nodes for an undirected graph", () => {
+            for (const path of [["a", "b", "c"], ["z", "b", "a"]]) {
+                const ug = new Graph({directed: false});
+                ug.setPath(path).setEdge("loop", "loop").setNode("isolated");
+                expect(ug.sources()).toEqual(["isolated"]);
+            }
+        });
     });
 
     describe("sinks", () => {
@@ -85,6 +93,14 @@ describe("Graph", () => {
             g.setPath(["a", "b", "c"]);
             g.setNode("d");
             expect(g.sinks().sort()).toEqual(["c", "d"]);
+        });
+
+        it("returns only isolated nodes for an undirected graph", () => {
+            for (const path of [["a", "b", "c"], ["z", "b", "a"]]) {
+                const ug = new Graph({directed: false});
+                ug.setPath(path).setEdge("loop", "loop").setNode("isolated");
+                expect(ug.sinks()).toEqual(["isolated"]);
+            }
         });
     });
 
@@ -172,6 +188,42 @@ describe("Graph", () => {
 
             const g2 = g.filterNodes((v) => v !== "parent");
             expect(g2.parent("a")).toEqual("root");
+        });
+
+        it("promotes a node without recreating a filtered-out empty-string parent", () => {
+            g = new Graph({compound: true});
+            g.setParent("", "root").setParent("child", "");
+
+            const g2 = g.filterNodes((v) => v !== "");
+            expect(g2.nodes().sort()).toEqual(["child", "root"]);
+            expect(g2.parent("child")).toBe("root");
+            expect(g2.children("root")).toEqual(["child"]);
+
+            const g3 = new Graph({compound: true}).setParent("child", "").filterNodes((v) => v !== "");
+            expect(g3.nodes()).toEqual(["child"]);
+            expect(g3.parent("child")).toBeUndefined();
+            expect(g3.children()).toEqual(["child"]);
+        });
+
+        it("retains an empty-string parent when it passes the filter", () => {
+            g = new Graph({compound: true});
+            g.setParent("child", "");
+
+            const g2 = g.filterNodes(() => true);
+            expect(g2.parent("child")).toBe("");
+            expect(g2.children("")).toEqual(["child"]);
+        });
+
+        it("preserves empty-string edge names distinct from unnamed edges", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 7).setEdge("a", "b", 2, "");
+
+                const copy = mg.filterNodes(() => true);
+                expect(copy.edgeCount()).toBe(2);
+                expect(copy.edge("a", "b", "")).toBe(2);
+                expect(copy.edge("a", "b")).toBe(7);
+            }
         });
     });
 
@@ -313,6 +365,17 @@ describe("Graph", () => {
             g.setEdge("b", "c");
             g.removeNode("b");
             expect(g.edgeCount()).toBe(0);
+        });
+
+        it("removes incident edges with empty-string names", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 2, "");
+                mg.removeNode("a");
+                expect(mg.edges()).toEqual([]);
+                expect(mg.edgeCount()).toBe(0);
+                expect(mg.nodeEdges("b")).toEqual([]);
+            }
         });
 
         it("removes parent / child relationships for the node", () => {
@@ -594,6 +657,33 @@ describe("Graph", () => {
         it("is chainable", () => {
             expect(g.setPath(["a", "b", "c"])).toBe(g);
         });
+
+        it("treats an empty path as a no-op without calling label factories", () => {
+            const nodeLabel = jest.fn(() => "node");
+            const edgeLabel = jest.fn(() => "edge");
+            g.setDefaultNodeLabel(nodeLabel).setDefaultEdgeLabel(edgeLabel);
+
+            expect(g.setPath([])).toBe(g);
+            expect(g.nodes()).toEqual([]);
+            expect(g.edges()).toEqual([]);
+            expect(nodeLabel).not.toHaveBeenCalled();
+            expect(edgeLabel).not.toHaveBeenCalled();
+        });
+
+        it("leaves an existing graph unchanged for an empty path with a label", () => {
+            g.setEdge("a", "b", "original");
+
+            expect(g.setPath([], "replacement")).toBe(g);
+            expect(g.nodes()).toEqual(["a", "b"]);
+            expect(g.edges()).toEqual([{v: "a", w: "b"}]);
+            expect(g.edge("a", "b")).toBe("original");
+        });
+
+        it("adds no nodes or edges for a singleton path", () => {
+            expect(g.setPath(["a"])).toBe(g);
+            expect(g.nodeCount()).toBe(0);
+            expect(g.edgeCount()).toBe(0);
+        });
     });
 
     describe("setEdge", () => {
@@ -711,6 +801,19 @@ describe("Graph", () => {
 
         it("is chainable", () => {
             expect(g.setEdge("a", "b")).toBe(g);
+        });
+
+        it("preserves empty-string edge names distinct from unnamed edges", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 7).setEdge("a", "b", 2, "");
+
+                const named = mg.edges().find((edge) => edge.name === "");
+                expect(named).toEqual({v: "a", w: "b", name: ""});
+                expect(mg.edge(named!)).toBe(2);
+                expect(mg.edge("a", "b")).toBe(7);
+                expect(mg.edgeCount()).toBe(2);
+            }
         });
     });
 
@@ -849,6 +952,20 @@ describe("Graph", () => {
             expect(g.neighbors("h")).toEqual([]);
         });
 
+        it("removes an empty-string named edge by descriptor without removing its unnamed sibling", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 7).setEdge("a", "b", 2, "");
+                const named = mg.edges().find((edge) => edge.name === "");
+
+                expect(named).toBeDefined();
+                mg.removeEdge(named!);
+                expect(mg.hasEdge("a", "b", "")).toBe(false);
+                expect(mg.edge("a", "b")).toBe(7);
+                expect(mg.edgeCount()).toBe(1);
+            }
+        });
+
         it("is chainable", () => {
             g.setEdge("a", "b");
             expect(g.removeEdge("a", "b")).toBe(g);
@@ -895,6 +1012,15 @@ describe("Graph", () => {
                 {v: "a", w: "b"}
             ]);
         });
+
+        it("can filter by an empty-string node id", () => {
+            for (const directed of [true, false]) {
+                const graph = new Graph({directed});
+                graph.setEdge("", "a", "target").setEdge("b", "a", "other");
+                expect(graph.inEdges("a", "")?.map((edge) => graph.edge(edge))).toEqual(["target"]);
+                expect(graph.inEdges("a")).toHaveLength(2);
+            }
+        });
     });
 
     describe("outEdges", () => {
@@ -936,6 +1062,16 @@ describe("Graph", () => {
                 {v: "a", w: "b"}
             ]);
             expect(g.outEdges("b", "a")).toEqual([]);
+        });
+
+        it("can filter by an empty-string node id and treats null as unfiltered", () => {
+            for (const directed of [true, false]) {
+                const graph = new Graph({directed});
+                graph.setEdge("a", "", "target").setEdge("a", "b", "other");
+                expect(graph.outEdges("a", "")?.map((edge) => graph.edge(edge))).toEqual(["target"]);
+                expect(graph.outEdges("a")).toHaveLength(2);
+                expect(graph.outEdges("a", null as unknown as string)).toHaveLength(2);
+            }
         });
     });
 
@@ -985,6 +1121,108 @@ describe("Graph", () => {
                 {v: "a", w: "b", name: "foo"},
                 {v: "a", w: "b"}
             ]);
+        });
+
+        it("can filter by an empty-string node id", () => {
+            for (const directed of [true, false]) {
+                const graph = new Graph({directed});
+                graph.setEdge("a", "", "target").setEdge("b", "a", "other");
+                expect(graph.nodeEdges("a", "")?.map((edge) => graph.edge(edge))).toEqual(["target"]);
+                expect(graph.nodeEdges("a")).toHaveLength(2);
+                expect(graph.nodeEdges("b", "")).toEqual([]);
+            }
+        });
+    });
+
+    describe("prototype property node ids", () => {
+        const protoIds = ["toString", "constructor", "hasOwnProperty", "__proto__"];
+
+        it("treats prototype property names as absent on an empty graph", () => {
+            const cg = new Graph({compound: true});
+            for (const id of protoIds) {
+                expect(g.hasNode(id)).toBe(false);
+                expect(g.node(id)).toBeUndefined();
+                expect(g.predecessors(id)).toBeUndefined();
+                expect(g.successors(id)).toBeUndefined();
+                expect(g.neighbors(id)).toBeUndefined();
+                expect(g.inEdges(id)).toBeUndefined();
+                expect(g.outEdges(id)).toBeUndefined();
+                expect(g.nodeEdges(id)).toBeUndefined();
+                expect(cg.parent(id)).toBeUndefined();
+            }
+        });
+
+        it("does not pollute Object.prototype when adding edges between prototype property names", () => {
+            const originalCall = Object.prototype.toString.call;
+            let currentCall: unknown;
+            try {
+                g.setNode("toString");
+                g.setNode("call");
+                g.setEdge("toString", "call");
+                currentCall = Object.prototype.toString.call;
+            } finally {
+                Object.prototype.toString.call = originalCall;
+            }
+
+            expect(currentCall).toBe(originalCall);
+            expect(Object.prototype.toString.call([])).toBe("[object Array]");
+            expect(g.hasEdge("toString", "call")).toBe(true);
+            expect(g.successors("toString")).toEqual(["call"]);
+            expect(g.predecessors("call")).toEqual(["toString"]);
+        });
+
+        it("tracks multigraph edge counts and removal for prototype property node ids", () => {
+            const mg = new Graph({multigraph: true});
+            mg.setEdge("toString", "constructor", "first", "e1");
+            mg.setEdge("toString", "constructor", "second", "e2");
+            mg.removeEdge("toString", "constructor", "e1");
+
+            expect(mg.successors("toString")).toEqual(["constructor"]);
+            expect(mg.predecessors("constructor")).toEqual(["toString"]);
+            expect(mg.edgeCount()).toBe(1);
+
+            mg.removeEdge("toString", "constructor", "e2");
+            expect(mg.successors("toString")).toEqual([]);
+            expect(mg.predecessors("constructor")).toEqual([]);
+            expect(mg.edgeCount()).toBe(0);
+        });
+
+        it("supports __proto__ as a node id with object labels and edges", () => {
+            g.setNode("__proto__", {label: "proto"});
+            g.setEdge("__proto__", "a");
+            g.setEdge("b", "__proto__");
+
+            expect(g.hasNode("__proto__")).toBe(true);
+            expect(g.node("__proto__")).toEqual({label: "proto"});
+            expect(g.nodes().sort()).toEqual(["__proto__", "a", "b"]);
+            expect(g.nodeCount()).toBe(3);
+            expect(g.successors("__proto__")).toEqual(["a"]);
+            expect(g.predecessors("__proto__")).toEqual(["b"]);
+            expect(g.predecessors("a")).toEqual(["__proto__"]);
+            expect(g.successors("b")).toEqual(["__proto__"]);
+
+            g.removeNode("__proto__");
+            expect(g.hasNode("__proto__")).toBe(false);
+            expect(g.nodeCount()).toBe(2);
+            expect(g.edgeCount()).toBe(0);
+            expect(g.predecessors("a")).toEqual([]);
+            expect(g.successors("b")).toEqual([]);
+        });
+
+        it("supports prototype property node ids in compound graphs and filterNodes", () => {
+            const cg = new Graph({compound: true});
+            cg.setParent("toString", "__proto__");
+            cg.setParent("constructor", "toString");
+            cg.setEdge("toString", "constructor");
+
+            expect(cg.parent("toString")).toBe("__proto__");
+            expect(cg.parent("constructor")).toBe("toString");
+            expect(cg.children("__proto__")).toEqual(["toString"]);
+
+            const filtered = cg.filterNodes((v) => v !== "toString");
+            expect(filtered.nodes().sort()).toEqual(["__proto__", "constructor"]);
+            expect(filtered.parent("constructor")).toBe("__proto__");
+            expect(filtered.edgeCount()).toBe(0);
         });
     });
 });
