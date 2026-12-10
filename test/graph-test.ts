@@ -657,6 +657,33 @@ describe("Graph", () => {
         it("is chainable", () => {
             expect(g.setPath(["a", "b", "c"])).toBe(g);
         });
+
+        it("treats an empty path as a no-op without calling label factories", () => {
+            const nodeLabel = jest.fn(() => "node");
+            const edgeLabel = jest.fn(() => "edge");
+            g.setDefaultNodeLabel(nodeLabel).setDefaultEdgeLabel(edgeLabel);
+
+            expect(g.setPath([])).toBe(g);
+            expect(g.nodes()).toEqual([]);
+            expect(g.edges()).toEqual([]);
+            expect(nodeLabel).not.toHaveBeenCalled();
+            expect(edgeLabel).not.toHaveBeenCalled();
+        });
+
+        it("leaves an existing graph unchanged for an empty path with a label", () => {
+            g.setEdge("a", "b", "original");
+
+            expect(g.setPath([], "replacement")).toBe(g);
+            expect(g.nodes()).toEqual(["a", "b"]);
+            expect(g.edges()).toEqual([{v: "a", w: "b"}]);
+            expect(g.edge("a", "b")).toBe("original");
+        });
+
+        it("adds no nodes or edges for a singleton path", () => {
+            expect(g.setPath(["a"])).toBe(g);
+            expect(g.nodeCount()).toBe(0);
+            expect(g.edgeCount()).toBe(0);
+        });
     });
 
     describe("setEdge", () => {
