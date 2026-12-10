@@ -48,6 +48,18 @@ describe("alg.prim", () => {
             prim(source, weightFn(source));
         }).toThrow();
     });
+
+    it("handles prototype property node ids", () => {
+        const source = new Graph();
+        source.setEdge("toString", "constructor", 1);
+        source.setEdge("constructor", "__proto__", 2);
+        source.setEdge("toString", "__proto__", 10);
+
+        const g = prim(source, weightFn(source));
+        expect(g.neighbors("toString")?.sort()).toEqual(["constructor"]);
+        expect(g.neighbors("constructor")?.sort()).toEqual(["__proto__", "toString"]);
+        expect(g.neighbors("__proto__")?.sort()).toEqual(["constructor"]);
+    });
 });
 
 function weightFn(g: Graph) {

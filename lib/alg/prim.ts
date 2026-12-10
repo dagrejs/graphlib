@@ -15,7 +15,7 @@ import type {Edge, WeightFunction} from '../types.js';
  */
 export function prim(graph: Graph, weightFn: WeightFunction): Graph {
     const result = new Graph({directed: false});
-    const parents: Record<string, string> = {};
+    const parents = new Map<string, string>();
     const pq = new PriorityQueue();
     let v: string;
 
@@ -25,7 +25,7 @@ export function prim(graph: Graph, weightFn: WeightFunction): Graph {
         if (pri !== undefined) {
             const edgeWeight = weightFn(edge);
             if (edgeWeight < pri) {
-                parents[w] = v;
+                parents.set(w, v);
                 pq.decrease(w, edgeWeight);
             }
         }
@@ -49,8 +49,8 @@ export function prim(graph: Graph, weightFn: WeightFunction): Graph {
     let init = false;
     while (pq.size() > 0) {
         v = pq.removeMin();
-        if (v in parents) {
-            result.setEdge(v, parents[v]!);
+        if (parents.has(v)) {
+            result.setEdge(v, parents.get(v)!);
         } else if (init) {
             throw new Error("Input graph is not connected: " + graph);
         } else {

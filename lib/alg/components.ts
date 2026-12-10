@@ -9,13 +9,13 @@ import {Graph} from '../graph.js';
  * @returns array of nodes list representing components
  */
 export function components(graph: Graph): string[][] {
-    const visited: Record<string, boolean> = {};
+    const visited = new Set<string>();
     const cmpts: string[][] = [];
     let cmpt: string[];
 
     function dfs(v: string): void {
-        if (v in visited) return;
-        visited[v] = true;
+        if (visited.has(v)) return;
+        visited.add(v);
         cmpt.push(v);
         graph.successors(v)?.forEach(dfs);
         graph.predecessors(v)?.forEach(dfs);
