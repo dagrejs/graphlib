@@ -450,7 +450,7 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
         const parents: Record<string, string | undefined> = Object.create(null);
         const findParent = (v: string): string | undefined => {
             const parent = this.parent(v);
-            if (!parent || copy.hasNode(parent)) {
+            if (parent == null || copy.hasNode(parent)) {
                 parents[v] = parent;
                 return parent;
             } else if (parent in parents) {
@@ -812,7 +812,7 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
             return;
         }
         const edges = Object.values(setV);
-        if (!remoteEdge) {
+        if (remoteEdge == null) {
             return edges;
         }
         return edges.filter((edge) => {
@@ -858,7 +858,7 @@ function edgeArgsToObj(isDirected: boolean, v_: string, w_: string, name?: strin
         w = tmp;
     }
     const edgeObj: Edge = {v: v, w: w};
-    if (name) {
+    if (name != null) {
         edgeObj.name = name;
     }
     return edgeObj;
