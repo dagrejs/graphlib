@@ -41,26 +41,27 @@ export function tarjanUndirected(graph: Graph): string[][] {
 function tarjanCore(graph: Graph, forEachNeighbor: ForEachNeighbor): string[][] {
     let index = 0;
     const stack: string[] = [];
-    const visited: Record<string, VisitedEntry> = {}; // node id -> { onStack, lowlink, index }
+    const visited = new Map<string, VisitedEntry>(); // node id -> { onStack, lowlink, index }
     const results: string[][] = [];
 
     function dfs(v: string, parentEdge?: Edge): void {
-        const entry = visited[v] = {
+        const entry: VisitedEntry = {
             onStack: true,
             lowlink: index,
             index: index++
         };
+        visited.set(v, entry);
         stack.push(v);
 
         forEachNeighbor((w: string, edge?: Edge): void => {
-            if (!(w in visited)) {
+            if (!visited.has(w)) {
                 dfs(w, edge);
-                const wEntry = visited[w];
+                const wEntry = visited.get(w);
                 if (wEntry) {
                     entry.lowlink = Math.min(entry.lowlink, wEntry.lowlink);
                 }
             } else {
-                const wEntry = visited[w];
+                const wEntry = visited.get(w);
                 if (wEntry?.onStack) {
                     entry.lowlink = Math.min(entry.lowlink, wEntry.index);
                 }
@@ -72,7 +73,7 @@ function tarjanCore(graph: Graph, forEachNeighbor: ForEachNeighbor): string[][] 
             let w: string;
             do {
                 w = stack.pop()!;
-                const wEntry = visited[w];
+                const wEntry = visited.get(w);
                 if (wEntry) {
                     wEntry.onStack = false;
                 }
@@ -83,7 +84,7 @@ function tarjanCore(graph: Graph, forEachNeighbor: ForEachNeighbor): string[][] 
     }
 
     graph.nodes().forEach(function (v) {
-        if (!(v in visited)) {
+        if (!visited.has(v)) {
             dfs(v);
         }
     });

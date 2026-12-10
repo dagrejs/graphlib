@@ -56,6 +56,18 @@ describe("json", () => {
         expect(restored.children()).toEqual([""]);
     });
 
+    it("preserves empty-string edge names distinct from unnamed edges", () => {
+        for (const directed of [true, false]) {
+            const g = new Graph({directed, multigraph: true});
+            g.setEdge("a", "b", 7).setEdge("a", "b", 2, "");
+
+            const copy = rw(g);
+            expect(copy.edgeCount()).toBe(2);
+            expect(copy.edge("a", "b", "")).toBe(2);
+            expect(copy.edge("a", "b")).toBe(7);
+        }
+    });
+
     it("preserves parent / child relationships", () => {
         expect(rw(new Graph({compound: true}).setNode("a")).parent("a")).toBeUndefined();
         expect(rw(new Graph({compound: true}).setParent("a", "parent")).parent("a")).toBe("parent");

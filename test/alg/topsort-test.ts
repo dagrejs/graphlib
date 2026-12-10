@@ -49,4 +49,10 @@ describe("alg.topsort", () => {
             topsort(g);
         }).toThrow(CycleException);
     });
+
+    it("handles prototype property node ids", () => {
+        const g = new Graph();
+        g.setPath(["toString", "constructor", "__proto__"]);
+        expect(topsort(g)).toEqual(["toString", "constructor", "__proto__"]);
+    });
 });

@@ -22,19 +22,19 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
     // Label for the graph itself
     private _label!: GraphLabel;
     // v -> label
-    private _nodes: Record<string, NodeLabel> = {};
+    private _nodes: Record<string, NodeLabel> = Object.create(null);
     // v -> edgeObj
-    private _in: Record<string, Record<string, Edge>> = {};
+    private _in: Record<string, Record<string, Edge>> = Object.create(null);
     // u -> v -> Number
-    private _preds: Record<string, Record<string, number>> = {};
+    private _preds: Record<string, Record<string, number>> = Object.create(null);
     // v -> edgeObj
-    private _out: Record<string, Record<string, Edge>> = {};
+    private _out: Record<string, Record<string, Edge>> = Object.create(null);
     // v -> w -> Number
-    private _sucs: Record<string, Record<string, number>> = {};
+    private _sucs: Record<string, Record<string, number>> = Object.create(null);
     // e -> edgeObj
-    private _edgeObjs: Record<string, Edge> = {};
+    private _edgeObjs: Record<string, Edge> = Object.create(null);
     // e -> label
-    private _edgeLabels: Record<string, EdgeLabel> = {};
+    private _edgeLabels: Record<string, EdgeLabel> = Object.create(null);
     /* Number of nodes in the graph. Should only be changed by the implementation. */
     private _nodeCount: number = 0;
     /* Number of edges in the graph. Should only be changed by the implementation. */
@@ -51,11 +51,11 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
 
         if (this._isCompound) {
             // v -> parent
-            this._parent = {};
+            this._parent = Object.create(null);
 
             // v -> children
-            this._children = {};
-            this._children[GRAPH_NODE] = {};
+            this._children = Object.create(null);
+            this._children![GRAPH_NODE] = Object.create(null);
         }
     }
 
@@ -158,7 +158,7 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
      * @returns the graph source nodes.
      */
     sources(): string[] {
-        return this.nodes().filter(v => Object.keys(this._in[v]!).length === 0);
+        return this.nodes().filter(v => this.inEdges(v)!.length === 0);
     }
 
     /**
@@ -168,7 +168,7 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
      * @returns the graph sink nodes.
      */
     sinks(): string[] {
-        return this.nodes().filter(v => Object.keys(this._out[v]!).length === 0);
+        return this.nodes().filter(v => this.outEdges(v)!.length === 0);
     }
 
     /**
@@ -180,8 +180,9 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
      * @returns the graph, allowing this to be chained with other functions.
      */
     setNodes(names: string[], label?: NodeLabel): this {
+        const valueSpecified = arguments.length > 1;
         names.forEach((v) => {
-            if (label !== undefined) {
+            if (valueSpecified) {
                 this.setNode(v, label);
             } else {
                 this.setNode(v);
@@ -211,13 +212,13 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
         this._nodes[name] = arguments.length > 1 ? label! : this._defaultNodeLabelFn(name);
         if (this._isCompound) {
             this._parent![name] = GRAPH_NODE;
-            this._children![name] = {};
+            this._children![name] = Object.create(null);
             this._children![GRAPH_NODE]![name] = true;
         }
-        this._in[name] = {};
-        this._preds[name] = {};
-        this._out[name] = {};
-        this._sucs[name] = {};
+        this._in[name] = Object.create(null);
+        this._preds[name] = Object.create(null);
+        this._out[name] = Object.create(null);
+        this._sucs[name] = Object.create(null);
         ++this._nodeCount;
         return this;
     }
@@ -447,10 +448,10 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
             }
         });
 
-        const parents: Record<string, string | undefined> = {};
+        const parents: Record<string, string | undefined> = Object.create(null);
         const findParent = (v: string): string | undefined => {
             const parent = this.parent(v);
-            if (!parent || copy.hasNode(parent)) {
+            if (parent == null || copy.hasNode(parent)) {
                 parents[v] = parent;
                 return parent;
             } else if (parent in parents) {
@@ -518,8 +519,12 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
      * @returns the graph, allowing this to be chained with other functions.
      */
     setPath(nodes: string[], label?: EdgeLabel): this {
+        if (nodes.length === 0) {
+            return this;
+        }
+        const valueSpecified = arguments.length > 1;
         nodes.reduce((v, w) => {
-            if (label !== undefined) {
+            if (valueSpecified) {
                 this.setEdge(v, w, label);
             } else {
                 this.setEdge(v, w);
@@ -792,7 +797,7 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
      */
     nodeEdges(v: string, w?: string): Edge[] | undefined {
         if (v in this._nodes) {
-            return this.filterEdges({...this._in[v]!, ...this._out[v]!}, v, w);
+            return this.filterEdges(Object.assign(Object.create(null), this._in[v], this._out[v]), v, w);
         }
         return undefined;
     }
@@ -812,7 +817,7 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
             return;
         }
         const edges = Object.values(setV);
-        if (!remoteEdge) {
+        if (remoteEdge == null) {
             return edges;
         }
         return edges.filter((edge) => {
@@ -858,7 +863,7 @@ function edgeArgsToObj(isDirected: boolean, v_: string, w_: string, name?: strin
         w = tmp;
     }
     const edgeObj: Edge = {v: v, w: w};
-    if (name) {
+    if (name != null) {
         edgeObj.name = name;
     }
     return edgeObj;
