@@ -78,6 +78,14 @@ describe("Graph", () => {
             g.setNode("d");
             expect(g.sources().sort()).toEqual(["a", "d"]);
         });
+
+        it("returns only isolated nodes for an undirected graph", () => {
+            for (const path of [["a", "b", "c"], ["z", "b", "a"]]) {
+                const ug = new Graph({directed: false});
+                ug.setPath(path).setEdge("loop", "loop").setNode("isolated");
+                expect(ug.sources()).toEqual(["isolated"]);
+            }
+        });
     });
 
     describe("sinks", () => {
@@ -85,6 +93,14 @@ describe("Graph", () => {
             g.setPath(["a", "b", "c"]);
             g.setNode("d");
             expect(g.sinks().sort()).toEqual(["c", "d"]);
+        });
+
+        it("returns only isolated nodes for an undirected graph", () => {
+            for (const path of [["a", "b", "c"], ["z", "b", "a"]]) {
+                const ug = new Graph({directed: false});
+                ug.setPath(path).setEdge("loop", "loop").setNode("isolated");
+                expect(ug.sinks()).toEqual(["isolated"]);
+            }
         });
     });
 
