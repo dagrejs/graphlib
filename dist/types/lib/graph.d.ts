@@ -332,23 +332,23 @@ export declare class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = La
      */
     removeEdge(edge: Edge): this;
     /**
-     * Return all edges that point to the node v. Optionally filters those edges down to just those
-     * coming from node u. Behavior is void for undirected graphs - use nodeEdges instead.
+     * Returns the incoming edges of v in a directed graph. In an undirected graph, returns
+     * all edges incident to v, as in nodeEdges(v, w).
      * Complexity: O(|E|).
      *
-     * @param v - edge sink node.
-     * @param w - edge source node.
-     * @returns edges descriptors list if v is in the graph, or void otherwise.
+     * @param v - node to query.
+     * @param w - optional other endpoint.
+     * @returns the edge descriptors, or undefined if v is absent.
      */
     inEdges(v: string, w?: string): Edge[] | undefined;
     /**
-     * Return all edges that are pointed at by node v. Optionally filters those edges down to just
-     * those point to w. Behavior is void for undirected graphs - use nodeEdges instead.
+     * Returns the outgoing edges of v in a directed graph. In an undirected graph, returns
+     * all edges incident to v, as in nodeEdges(v, w).
      * Complexity: O(|E|).
      *
-     * @param v - edge source node.
-     * @param w - edge sink node.
-     * @returns edges descriptors list if v is in the graph, or void otherwise.
+     * @param v - node to query.
+     * @param w - optional other endpoint.
+     * @returns the edge descriptors, or undefined if v is absent.
      */
     outEdges(v: string, w?: string): Edge[] | undefined;
     /**

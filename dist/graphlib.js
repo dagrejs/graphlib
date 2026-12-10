@@ -37,19 +37,19 @@ var graphlib = (() => {
       this._isMultigraph = false;
       this._isCompound = false;
       // v -> label
-      this._nodes = {};
+      this._nodes = /* @__PURE__ */ Object.create(null);
       // v -> edgeObj
-      this._in = {};
+      this._in = /* @__PURE__ */ Object.create(null);
       // u -> v -> Number
-      this._preds = {};
+      this._preds = /* @__PURE__ */ Object.create(null);
       // v -> edgeObj
-      this._out = {};
+      this._out = /* @__PURE__ */ Object.create(null);
       // v -> w -> Number
-      this._sucs = {};
+      this._sucs = /* @__PURE__ */ Object.create(null);
       // e -> edgeObj
-      this._edgeObjs = {};
+      this._edgeObjs = /* @__PURE__ */ Object.create(null);
       // e -> label
-      this._edgeLabels = {};
+      this._edgeLabels = /* @__PURE__ */ Object.create(null);
       /* Number of nodes in the graph. Should only be changed by the implementation. */
       this._nodeCount = 0;
       /* Number of edges in the graph. Should only be changed by the implementation. */
@@ -64,9 +64,9 @@ var graphlib = (() => {
         this._isCompound = "compound" in opts ? opts.compound : false;
       }
       if (this._isCompound) {
-        this._parent = {};
-        this._children = {};
-        this._children[GRAPH_NODE] = {};
+        this._parent = /* @__PURE__ */ Object.create(null);
+        this._children = /* @__PURE__ */ Object.create(null);
+        this._children[GRAPH_NODE] = /* @__PURE__ */ Object.create(null);
       }
     }
     /**
@@ -155,7 +155,7 @@ var graphlib = (() => {
      * @returns the graph source nodes.
      */
     sources() {
-      return this.nodes().filter((v) => Object.keys(this._in[v]).length === 0);
+      return this.nodes().filter((v) => this.inEdges(v).length === 0);
     }
     /**
      * Gets list of nodes without out-edges.
@@ -164,7 +164,7 @@ var graphlib = (() => {
      * @returns the graph sink nodes.
      */
     sinks() {
-      return this.nodes().filter((v) => Object.keys(this._out[v]).length === 0);
+      return this.nodes().filter((v) => this.outEdges(v).length === 0);
     }
     /**
      * Invokes setNode method for each node in names list.
@@ -175,8 +175,9 @@ var graphlib = (() => {
      * @returns the graph, allowing this to be chained with other functions.
      */
     setNodes(names, label) {
+      const valueSpecified = arguments.length > 1;
       names.forEach((v) => {
-        if (label !== void 0) {
+        if (valueSpecified) {
           this.setNode(v, label);
         } else {
           this.setNode(v);
@@ -204,13 +205,13 @@ var graphlib = (() => {
       this._nodes[name] = arguments.length > 1 ? label : this._defaultNodeLabelFn(name);
       if (this._isCompound) {
         this._parent[name] = GRAPH_NODE;
-        this._children[name] = {};
+        this._children[name] = /* @__PURE__ */ Object.create(null);
         this._children[GRAPH_NODE][name] = true;
       }
-      this._in[name] = {};
-      this._preds[name] = {};
-      this._out[name] = {};
-      this._sucs[name] = {};
+      this._in[name] = /* @__PURE__ */ Object.create(null);
+      this._preds[name] = /* @__PURE__ */ Object.create(null);
+      this._out[name] = /* @__PURE__ */ Object.create(null);
+      this._sucs[name] = /* @__PURE__ */ Object.create(null);
       ++this._nodeCount;
       return this;
     }
@@ -278,6 +279,7 @@ var graphlib = (() => {
       if (!this._isCompound) {
         throw new Error("Cannot set parent in a non-compound graph");
       }
+      v += "";
       if (parent === void 0) {
         parent = GRAPH_NODE;
       } else {
@@ -419,10 +421,10 @@ var graphlib = (() => {
           copy.setEdge(e, this.edge(e));
         }
       });
-      const parents = {};
+      const parents = /* @__PURE__ */ Object.create(null);
       const findParent = (v) => {
         const parent = this.parent(v);
-        if (!parent || copy.hasNode(parent)) {
+        if (parent == null || copy.hasNode(parent)) {
           parents[v] = parent;
           return parent;
         } else if (parent in parents) {
@@ -482,8 +484,12 @@ var graphlib = (() => {
      * @returns the graph, allowing this to be chained with other functions.
      */
     setPath(nodes, label) {
+      if (nodes.length === 0) {
+        return this;
+      }
+      const valueSpecified = arguments.length > 1;
       nodes.reduce((v, w) => {
-        if (label !== void 0) {
+        if (valueSpecified) {
           this.setEdge(v, w, label);
         } else {
           this.setEdge(v, w);
@@ -577,13 +583,13 @@ var graphlib = (() => {
       return this;
     }
     /**
-     * Return all edges that point to the node v. Optionally filters those edges down to just those
-     * coming from node u. Behavior is void for undirected graphs - use nodeEdges instead.
+     * Returns the incoming edges of v in a directed graph. In an undirected graph, returns
+     * all edges incident to v, as in nodeEdges(v, w).
      * Complexity: O(|E|).
      *
-     * @param v - edge sink node.
-     * @param w - edge source node.
-     * @returns edges descriptors list if v is in the graph, or void otherwise.
+     * @param v - node to query.
+     * @param w - optional other endpoint.
+     * @returns the edge descriptors, or undefined if v is absent.
      */
     inEdges(v, w) {
       if (this.isDirected()) {
@@ -592,13 +598,13 @@ var graphlib = (() => {
       return this.nodeEdges(v, w);
     }
     /**
-     * Return all edges that are pointed at by node v. Optionally filters those edges down to just
-     * those point to w. Behavior is void for undirected graphs - use nodeEdges instead.
+     * Returns the outgoing edges of v in a directed graph. In an undirected graph, returns
+     * all edges incident to v, as in nodeEdges(v, w).
      * Complexity: O(|E|).
      *
-     * @param v - edge source node.
-     * @param w - edge sink node.
-     * @returns edges descriptors list if v is in the graph, or void otherwise.
+     * @param v - node to query.
+     * @param w - optional other endpoint.
+     * @returns the edge descriptors, or undefined if v is absent.
      */
     outEdges(v, w) {
       if (this.isDirected()) {
@@ -617,7 +623,7 @@ var graphlib = (() => {
      */
     nodeEdges(v, w) {
       if (v in this._nodes) {
-        return this.filterEdges({ ...this._in[v], ...this._out[v] }, v, w);
+        return this.filterEdges(Object.assign(/* @__PURE__ */ Object.create(null), this._in[v], this._out[v]), v, w);
       }
       return void 0;
     }
@@ -629,7 +635,7 @@ var graphlib = (() => {
         return;
       }
       const edges = Object.values(setV);
-      if (!remoteEdge) {
+      if (remoteEdge == null) {
         return edges;
       }
       return edges.filter((edge) => {
@@ -668,7 +674,7 @@ var graphlib = (() => {
       w = tmp;
     }
     const edgeObj = { v, w };
-    if (name) {
+    if (name != null) {
       edgeObj.name = name;
     }
     return edgeObj;
@@ -678,7 +684,7 @@ var graphlib = (() => {
   }
 
   // lib/version.ts
-  var version = "4.0.8";
+  var version = "4.1.0";
 
   // lib/json.ts
   var json_exports = {};
@@ -779,7 +785,7 @@ var graphlib = (() => {
     );
   }
   function runBellmanFord(g, source, weightFn, edgeFn) {
-    const results = {};
+    const results = /* @__PURE__ */ Object.create(null);
     let didADistanceUpgrade;
     let iterations = 0;
     const nodes = g.nodes();
@@ -829,13 +835,13 @@ var graphlib = (() => {
 
   // lib/alg/components.ts
   function components(graph) {
-    const visited = {};
+    const visited = /* @__PURE__ */ new Set();
     const cmpts = [];
     let cmpt;
     function dfs2(v) {
       var _a, _b;
-      if (v in visited) return;
-      visited[v] = true;
+      if (visited.has(v)) return;
+      visited.add(v);
       cmpt.push(v);
       (_a = graph.successors(v)) == null ? void 0 : _a.forEach(dfs2);
       (_b = graph.predecessors(v)) == null ? void 0 : _b.forEach(dfs2);
@@ -854,7 +860,7 @@ var graphlib = (() => {
   var PriorityQueue = class {
     constructor() {
       this._arr = [];
-      this._keyIndices = {};
+      this._keyIndices = /* @__PURE__ */ new Map();
     }
     /**
      * Returns the number of elements in the queue. Takes `O(1)` time.
@@ -872,14 +878,14 @@ var graphlib = (() => {
      * Returns `true` if **key** is in the queue and `false` if not.
      */
     has(key) {
-      return key in this._keyIndices;
+      return this._keyIndices.has(String(key));
     }
     /**
      * Returns the priority for **key**. If **key** is not present in the queue
      * then this function returns `undefined`. Takes `O(1)` time.
      */
     priority(key) {
-      const index = this._keyIndices[key];
+      const index = this._keyIndices.get(String(key));
       if (index !== void 0) {
         return this._arr[index].priority;
       }
@@ -903,10 +909,10 @@ var graphlib = (() => {
     add(key, priority) {
       const keyIndices = this._keyIndices;
       const keyStr = String(key);
-      if (!(keyStr in keyIndices)) {
+      if (!keyIndices.has(keyStr)) {
         const arr = this._arr;
         const index = arr.length;
-        keyIndices[keyStr] = index;
+        keyIndices.set(keyStr, index);
         arr.push({ key: keyStr, priority });
         this._decrease(index);
         return true;
@@ -922,7 +928,7 @@ var graphlib = (() => {
       }
       this._swap(0, this._arr.length - 1);
       const min = this._arr.pop();
-      delete this._keyIndices[min.key];
+      this._keyIndices.delete(min.key);
       this._heapify(0);
       return min.key;
     }
@@ -931,7 +937,7 @@ var graphlib = (() => {
      * greater than the previous priority, this function will throw an Error.
      */
     decrease(key, priority) {
-      const index = this._keyIndices[key];
+      const index = this._keyIndices.get(String(key));
       if (index === void 0) {
         throw new Error(`Key not found: ${key}`);
       }
@@ -980,8 +986,8 @@ var graphlib = (() => {
       const origArrJ = arr[j];
       arr[i] = origArrJ;
       arr[j] = origArrI;
-      keyIndices[origArrJ.key] = i;
-      keyIndices[origArrI.key] = j;
+      keyIndices.set(origArrJ.key, i);
+      keyIndices.set(origArrI.key, j);
     }
   };
 
@@ -1000,7 +1006,7 @@ var graphlib = (() => {
     );
   }
   function runDijkstra(graph, source, weightFn, edgeFn) {
-    const results = {};
+    const results = /* @__PURE__ */ Object.create(null);
     const pq = new PriorityQueue();
     let v, vEntry;
     const updateNeighbors = function(edge) {
@@ -1040,7 +1046,7 @@ var graphlib = (() => {
     return graph.nodes().reduce(function(acc, v) {
       acc[v] = dijkstra(graph, v, weightFn, edgeFn);
       return acc;
-    }, {});
+    }, /* @__PURE__ */ Object.create(null));
   }
 
   // lib/alg/tarjan.ts
@@ -1062,24 +1068,25 @@ var graphlib = (() => {
   function tarjanCore(graph, forEachNeighbor) {
     let index = 0;
     const stack = [];
-    const visited = {};
+    const visited = /* @__PURE__ */ new Map();
     const results = [];
     function dfs2(v, parentEdge) {
-      const entry = visited[v] = {
+      const entry = {
         onStack: true,
         lowlink: index,
         index: index++
       };
+      visited.set(v, entry);
       stack.push(v);
       forEachNeighbor((w, edge) => {
-        if (!(w in visited)) {
+        if (!visited.has(w)) {
           dfs2(w, edge);
-          const wEntry = visited[w];
+          const wEntry = visited.get(w);
           if (wEntry) {
             entry.lowlink = Math.min(entry.lowlink, wEntry.lowlink);
           }
         } else {
-          const wEntry = visited[w];
+          const wEntry = visited.get(w);
           if (wEntry == null ? void 0 : wEntry.onStack) {
             entry.lowlink = Math.min(entry.lowlink, wEntry.index);
           }
@@ -1090,7 +1097,7 @@ var graphlib = (() => {
         let w;
         do {
           w = stack.pop();
-          const wEntry = visited[w];
+          const wEntry = visited.get(w);
           if (wEntry) {
             wEntry.onStack = false;
           }
@@ -1100,7 +1107,7 @@ var graphlib = (() => {
       }
     }
     graph.nodes().forEach(function(v) {
-      if (!(v in visited)) {
+      if (!visited.has(v)) {
         dfs2(v);
       }
     });
@@ -1136,10 +1143,10 @@ var graphlib = (() => {
     );
   }
   function runFloydWarshall(graph, weightFn, edgeFn) {
-    const results = {};
+    const results = /* @__PURE__ */ Object.create(null);
     const nodes = graph.nodes();
     nodes.forEach(function(v) {
-      const rowV = {};
+      const rowV = /* @__PURE__ */ Object.create(null);
       results[v] = rowV;
       rowV[v] = { distance: 0, predecessor: "" };
       nodes.forEach(function(w) {
@@ -1187,24 +1194,24 @@ var graphlib = (() => {
     }
   };
   function topsort(graph) {
-    const visited = {};
-    const stack = {};
+    const visited = /* @__PURE__ */ new Set();
+    const stack = /* @__PURE__ */ new Set();
     const results = [];
     function visit(node) {
       var _a;
-      if (node in stack) {
+      if (stack.has(node)) {
         throw new CycleException();
       }
-      if (!(node in visited)) {
-        stack[node] = true;
-        visited[node] = true;
+      if (!visited.has(node)) {
+        stack.add(node);
+        visited.add(node);
         (_a = graph.predecessors(node)) == null ? void 0 : _a.forEach(visit);
-        delete stack[node];
+        stack.delete(node);
         results.push(node);
       }
     }
     graph.sinks().forEach(visit);
-    if (Object.keys(visited).length !== graph.nodeCount()) {
+    if (visited.size !== graph.nodeCount()) {
       throw new CycleException();
     }
     return results;
@@ -1256,26 +1263,40 @@ var graphlib = (() => {
       var _a;
       return (_a = g.isDirected() ? g.successors(v) : g.neighbors(v)) != null ? _a : [];
     });
-    const visited = {};
+    const visited = /* @__PURE__ */ new Set();
     vs.forEach(function(v) {
       if (!g.hasNode(v)) {
         throw new Error("Graph does not have node: " + v);
       }
-      acc = doReduce(g, v, order === "post", visited, navigation, fn, acc);
+      acc = doReduce(v, order === "post", visited, navigation, fn, acc);
     });
     return acc;
   }
-  function doReduce(g, v, postorder2, visited, navigation, fn, acc) {
-    if (!(v in visited)) {
-      visited[v] = true;
+  function doReduce(v, postorder2, visited, navigation, fn, acc) {
+    if (visited.has(v)) {
+      return acc;
+    }
+    const stack = [];
+    const enter = (node) => {
+      visited.add(node);
       if (!postorder2) {
-        acc = fn(acc, v);
+        acc = fn(acc, node);
       }
-      navigation(v).forEach(function(w) {
-        acc = doReduce(g, w, postorder2, visited, navigation, fn, acc);
-      });
-      if (postorder2) {
-        acc = fn(acc, v);
+      stack.push({ node, neighbors: navigation(node), next: 0 });
+    };
+    enter(v);
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1];
+      if (frame.next < frame.neighbors.length) {
+        const neighbor = frame.neighbors[frame.next++];
+        if (!visited.has(neighbor)) {
+          enter(neighbor);
+        }
+      } else {
+        stack.pop();
+        if (postorder2) {
+          acc = fn(acc, frame.node);
+        }
       }
     }
     return acc;
@@ -1302,8 +1323,8 @@ var graphlib = (() => {
   // lib/alg/prim.ts
   function prim(graph, weightFn) {
     var _a;
-    const result = new Graph();
-    const parents = {};
+    const result = new Graph({ directed: false });
+    const parents = /* @__PURE__ */ new Map();
     const pq = new PriorityQueue();
     let v;
     function updateNeighbors(edge) {
@@ -1312,7 +1333,7 @@ var graphlib = (() => {
       if (pri !== void 0) {
         const edgeWeight = weightFn(edge);
         if (edgeWeight < pri) {
-          parents[w] = v;
+          parents.set(w, v);
           pq.decrease(w, edgeWeight);
         }
       }
@@ -1331,8 +1352,8 @@ var graphlib = (() => {
     let init = false;
     while (pq.size() > 0) {
       v = pq.removeMin();
-      if (v in parents) {
-        result.setEdge(v, parents[v]);
+      if (parents.has(v)) {
+        result.setEdge(v, parents.get(v));
       } else if (init) {
         throw new Error("Input graph is not connected: " + graph);
       } else {

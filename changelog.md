@@ -1,5 +1,22 @@
 Changelog: @dagrejs/graphlib (v3.0.0+)
 
+## v4.1.0
+
+Security
+* Fixed prototype pollution and `Object.prototype` key collisions (such as `toString`, `constructor`, `hasOwnProperty`, and `__proto__`) across `Graph`, `PriorityQueue`, and `alg/*` by switching internal collections to `Object.create(null)` / `Map` / `Set` and guarding caller-supplied maps with own-property checks (#274).
+
+Fixes & Improvements
+* Graph: Handled empty-string (`""`) parent IDs in `filterNodes`, empty-string node IDs in `inEdges`/`outEdges`/`nodeEdges`, and empty-string edge names in `Edge` descriptors (#259, #260, #261).
+* Graph: Updated `sources()` and `sinks()` to report only isolated nodes in undirected graphs instead of depending on internal edge storage order (#101, #262).
+* Graph: Treated `setPath([])` as a no-op instead of throwing a `TypeError` (#266).
+* Graph: Restored pre-TypeScript behavior in `setNodes()` and `setPath()` so explicitly passing `undefined` sets/clears labels instead of falling back to defaults (#267).
+* Graph: Coerced child IDs to strings in `setParent()` so cycle detection works for non-string IDs (#271).
+* alg.prim: Returned an undirected graph (`{directed: false}`) for the minimum spanning tree, matching its documented behavior (#263).
+* alg.extractPath: Validated source distance, destination reachability, and missing or cyclic predecessor chains, and supported empty-string node IDs (#264).
+* alg.reduce (`alg.preorder` & `alg.postorder`): Replaced recursive traversal with an iterative stack to prevent call-stack overflows on deep graphs (#270).
+* Docs & Tooling: Clarified `inEdges`/`outEdges` JSDoc for undirected graphs (#273) and used `pathToFileURL` in the ESM distribution smoke test for Windows compatibility (#258).
+* Dependency Updates: Updated `cross-spawn` devDependency (#272).
+
 ## v4.0.8
 
 Fixes & Improvements
