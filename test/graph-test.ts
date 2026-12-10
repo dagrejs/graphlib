@@ -987,6 +987,98 @@ describe("Graph", () => {
             ]);
         });
     });
+
+    describe("prototype property node ids", () => {
+        const protoIds = ["toString", "constructor", "hasOwnProperty", "__proto__"];
+
+        it("treats prototype property names as absent on an empty graph", () => {
+            const cg = new Graph({compound: true});
+            for (const id of protoIds) {
+                expect(g.hasNode(id)).toBe(false);
+                expect(g.node(id)).toBeUndefined();
+                expect(g.predecessors(id)).toBeUndefined();
+                expect(g.successors(id)).toBeUndefined();
+                expect(g.neighbors(id)).toBeUndefined();
+                expect(g.inEdges(id)).toBeUndefined();
+                expect(g.outEdges(id)).toBeUndefined();
+                expect(g.nodeEdges(id)).toBeUndefined();
+                expect(cg.parent(id)).toBeUndefined();
+            }
+        });
+
+        it("does not pollute Object.prototype when adding edges between prototype property names", () => {
+            const originalCall = Object.prototype.toString.call;
+            let currentCall: unknown;
+            try {
+                g.setNode("toString");
+                g.setNode("call");
+                g.setEdge("toString", "call");
+                currentCall = Object.prototype.toString.call;
+            } finally {
+                Object.prototype.toString.call = originalCall;
+            }
+
+            expect(currentCall).toBe(originalCall);
+            expect(Object.prototype.toString.call([])).toBe("[object Array]");
+            expect(g.hasEdge("toString", "call")).toBe(true);
+            expect(g.successors("toString")).toEqual(["call"]);
+            expect(g.predecessors("call")).toEqual(["toString"]);
+        });
+
+        it("tracks multigraph edge counts and removal for prototype property node ids", () => {
+            const mg = new Graph({multigraph: true});
+            mg.setEdge("toString", "constructor", "first", "e1");
+            mg.setEdge("toString", "constructor", "second", "e2");
+            mg.removeEdge("toString", "constructor", "e1");
+
+            expect(mg.successors("toString")).toEqual(["constructor"]);
+            expect(mg.predecessors("constructor")).toEqual(["toString"]);
+            expect(mg.edgeCount()).toBe(1);
+
+            mg.removeEdge("toString", "constructor", "e2");
+            expect(mg.successors("toString")).toEqual([]);
+            expect(mg.predecessors("constructor")).toEqual([]);
+            expect(mg.edgeCount()).toBe(0);
+        });
+
+        it("supports __proto__ as a node id with object labels and edges", () => {
+            g.setNode("__proto__", {label: "proto"});
+            g.setEdge("__proto__", "a");
+            g.setEdge("b", "__proto__");
+
+            expect(g.hasNode("__proto__")).toBe(true);
+            expect(g.node("__proto__")).toEqual({label: "proto"});
+            expect(g.nodes().sort()).toEqual(["__proto__", "a", "b"]);
+            expect(g.nodeCount()).toBe(3);
+            expect(g.successors("__proto__")).toEqual(["a"]);
+            expect(g.predecessors("__proto__")).toEqual(["b"]);
+            expect(g.predecessors("a")).toEqual(["__proto__"]);
+            expect(g.successors("b")).toEqual(["__proto__"]);
+
+            g.removeNode("__proto__");
+            expect(g.hasNode("__proto__")).toBe(false);
+            expect(g.nodeCount()).toBe(2);
+            expect(g.edgeCount()).toBe(0);
+            expect(g.predecessors("a")).toEqual([]);
+            expect(g.successors("b")).toEqual([]);
+        });
+
+        it("supports prototype property node ids in compound graphs and filterNodes", () => {
+            const cg = new Graph({compound: true});
+            cg.setParent("toString", "__proto__");
+            cg.setParent("constructor", "toString");
+            cg.setEdge("toString", "constructor");
+
+            expect(cg.parent("toString")).toBe("__proto__");
+            expect(cg.parent("constructor")).toBe("toString");
+            expect(cg.children("__proto__")).toEqual(["toString"]);
+
+            const filtered = cg.filterNodes((v) => v !== "toString");
+            expect(filtered.nodes().sort()).toEqual(["__proto__", "constructor"]);
+            expect(filtered.parent("constructor")).toBe("__proto__");
+            expect(filtered.edgeCount()).toBe(0);
+        });
+    });
 });
 
 function sortEdges(a: Edge, b: Edge): number {

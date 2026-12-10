@@ -51,4 +51,20 @@ describe("alg.extractPath", () => {
             extractPath(shortestPaths, "a", "c");
         }).toThrow();
     });
+
+    it("throws an error when source or destination is an inherited prototype property", () => {
+        const shortestPaths = {
+            "a": {distance: 0, predecessor: ''},
+            "b": {distance: 1, predecessor: "a"}
+        };
+        expect(() => {
+            extractPath(shortestPaths, "toString", "b");
+        }).toThrow();
+        expect(() => {
+            extractPath(shortestPaths, "a", "toString");
+        }).toThrow();
+        expect(() => {
+            extractPath(shortestPaths, "a", "constructor");
+        }).toThrow();
+    });
 });
