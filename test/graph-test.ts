@@ -245,6 +245,30 @@ describe("Graph", () => {
         it("is chainable", () => {
             expect(g.setNodes(["a", "b", "c"])).toBe(g);
         });
+
+        it("clears existing node labels when undefined is explicitly passed", () => {
+            g.setNodes(["a", "b"], "old");
+            expect(g.setNodes(["a", "b"], undefined)).toBe(g);
+            expect(g.node("a")).toBeUndefined();
+            expect(g.node("b")).toBeUndefined();
+        });
+
+        it("does not call a node default factory when undefined is explicitly passed", () => {
+            const factory = jest.fn(() => "default");
+            g.setDefaultNodeLabel(factory);
+            g.setNodes(["a", "b"], undefined);
+            expect(g.nodes()).toEqual(["a", "b"]);
+            expect(g.node("a")).toBeUndefined();
+            expect(g.node("b")).toBeUndefined();
+            expect(factory).not.toHaveBeenCalled();
+        });
+
+        it("preserves existing labels and uses defaults when the label is omitted", () => {
+            g.setDefaultNodeLabel((v) => `default-${v}`).setNode("a", "old");
+            g.setNodes(["a", "b"]);
+            expect(g.node("a")).toBe("old");
+            expect(g.node("b")).toBe("default-b");
+        });
     });
 
     describe("setNode", () => {
@@ -683,6 +707,30 @@ describe("Graph", () => {
             expect(g.setPath(["a"])).toBe(g);
             expect(g.nodeCount()).toBe(0);
             expect(g.edgeCount()).toBe(0);
+        });
+
+        it("clears existing edge labels when undefined is explicitly passed", () => {
+            g.setPath(["a", "b", "c"], "old");
+            expect(g.setPath(["a", "b", "c"], undefined)).toBe(g);
+            expect(g.edge("a", "b")).toBeUndefined();
+            expect(g.edge("b", "c")).toBeUndefined();
+        });
+
+        it("does not call an edge default factory when undefined is explicitly passed", () => {
+            const factory = jest.fn(() => "default");
+            g.setDefaultEdgeLabel(factory);
+            g.setPath(["a", "b", "c"], undefined);
+            expect(g.edgeCount()).toBe(2);
+            expect(g.edge("a", "b")).toBeUndefined();
+            expect(g.edge("b", "c")).toBeUndefined();
+            expect(factory).not.toHaveBeenCalled();
+        });
+
+        it("preserves existing labels and uses defaults when the label is omitted", () => {
+            g.setDefaultEdgeLabel("default").setEdge("a", "b", "old");
+            g.setPath(["a", "b", "c"]);
+            expect(g.edge("a", "b")).toBe("old");
+            expect(g.edge("b", "c")).toBe("default");
         });
     });
 
