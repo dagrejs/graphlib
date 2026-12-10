@@ -1,5 +1,5 @@
 import {Graph} from '../../lib';
-import {prim} from '../../lib/alg';
+import {dijkstra, prim} from '../../lib/alg';
 import type {Edge} from '../../lib/types';
 
 describe("alg.prim", () => {
@@ -7,6 +7,7 @@ describe("alg.prim", () => {
         const source = new Graph();
 
         const g = prim(source, weightFn(source));
+        expect(g.isDirected()).toBe(false);
         expect(g.nodeCount()).toBe(0);
         expect(g.edgeCount()).toBe(0);
     });
@@ -16,6 +17,7 @@ describe("alg.prim", () => {
         source.setNode("a");
 
         const g = prim(source, weightFn(source));
+        expect(g.isDirected()).toBe(false);
         expect(g.nodes()).toEqual(["a"]);
         expect(g.edgeCount()).toBe(0);
     });
@@ -59,6 +61,17 @@ describe("alg.prim", () => {
         expect(g.neighbors("toString")?.sort()).toEqual(["constructor"]);
         expect(g.neighbors("constructor")?.sort()).toEqual(["__proto__", "toString"]);
         expect(g.neighbors("__proto__")?.sort()).toEqual(["constructor"]);
+    });
+
+    it("returns an undirected tree traversable from either endpoint", () => {
+        const source = new Graph({directed: false});
+        source.setEdge("a", "b", 1).setEdge("b", "c", 2).setEdge("a", "c", 10);
+
+        const tree = prim(source, weightFn(source));
+        expect(tree.isDirected()).toBe(false);
+        expect(tree.edgeCount()).toBe(2);
+        expect(dijkstra(tree, "a").c?.distance).toBe(2);
+        expect(dijkstra(tree, "c").a?.distance).toBe(2);
     });
 });
 
