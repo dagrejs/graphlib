@@ -41,4 +41,14 @@ describe("alg.reduce", () => {
             return a + b + "-";
         }, "")).toEqual("1-13-11-7-5-3-2-");
     });
+
+    it("handles prototype property node ids", () => {
+        const g = new Graph();
+        g.setPath(["toString", "constructor", "__proto__"]);
+
+        expect(reduce(g, "toString", "pre", (acc: string[], v) => {
+            acc.push(v);
+            return acc;
+        }, [])).toEqual(["toString", "constructor", "__proto__"]);
+    });
 });

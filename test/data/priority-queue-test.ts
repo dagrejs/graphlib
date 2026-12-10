@@ -133,4 +133,32 @@ describe("data.PriorityQueue", () => {
             }).toThrow();
         });
     });
+
+    describe("prototype property keys", () => {
+        const protoKeys = ["toString", "constructor", "hasOwnProperty", "__proto__"];
+
+        it("treats prototype property names as absent on an empty queue", () => {
+            for (const key of protoKeys) {
+                expect(pq.has(key)).toBe(false);
+                expect(pq.priority(key)).toBeUndefined();
+                expect(() => pq.decrease(key, 0)).toThrow();
+            }
+        });
+
+        it("adds, decreases, and removes prototype property keys", () => {
+            expect(pq.add("toString", 3)).toBe(true);
+            expect(pq.add("constructor", 2)).toBe(true);
+            expect(pq.add("__proto__", 4)).toBe(true);
+            expect(pq.add("toString", 1)).toBe(false);
+
+            pq.decrease("__proto__", 1);
+            expect(pq.priority("__proto__")).toBe(1);
+            expect(pq.priority("toString")).toBe(3);
+
+            expect(pq.removeMin()).toBe("__proto__");
+            expect(pq.removeMin()).toBe("constructor");
+            expect(pq.removeMin()).toBe("toString");
+            expect(pq.size()).toBe(0);
+        });
+    });
 });

@@ -21,7 +21,7 @@ export function reduce<T>(
 
     const navigation = ((v: string) => (g.isDirected() ? g.successors(v) : g.neighbors(v)) ?? []);
 
-    const visited: Record<string, boolean> = {};
+    const visited = new Set<string>();
     vs.forEach(function (v) {
         if (!g.hasNode(v)) {
             throw new Error("Graph does not have node: " + v);
@@ -36,13 +36,13 @@ function doReduce<T>(
     g: Graph,
     v: string,
     postorder: boolean,
-    visited: Record<string, boolean>,
+    visited: Set<string>,
     navigation: (v: string) => string[],
     fn: (acc: T, v: string) => T,
     acc: T
 ): T {
-    if (!(v in visited)) {
-        visited[v] = true;
+    if (!visited.has(v)) {
+        visited.add(v);
 
         if (!postorder) {
             acc = fn(acc, v);

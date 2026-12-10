@@ -109,6 +109,20 @@ export function tests(algorithm: (g: Graph, source: string, weightFn?: WeightFun
                 b: {distance: 0, predecessor: ''}
             });
         });
+
+        it("handles prototype property node ids", () => {
+            const g = new Graph();
+            g.setPath(["toString", "constructor", "__proto__"]);
+
+            const results = algorithm(g, "toString");
+            expect(Object.prototype.hasOwnProperty.call(results, "toString")).toBe(true);
+            expect(Object.prototype.hasOwnProperty.call(results, "constructor")).toBe(true);
+            expect(Object.prototype.hasOwnProperty.call(results, "__proto__")).toBe(true);
+            expect(results["toString"]).toEqual({distance: 0, predecessor: ''});
+            expect(results["constructor"]).toEqual({distance: 1, predecessor: "toString"});
+            expect(results["__proto__"]).toEqual({distance: 2, predecessor: "constructor"});
+            expect(results["valueOf"]).toBeUndefined();
+        });
     });
 }
 
