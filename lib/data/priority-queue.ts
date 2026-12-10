@@ -13,7 +13,7 @@ interface PriorityQueueEntry {
 
 export class PriorityQueue {
     private _arr: PriorityQueueEntry[] = [];
-    private _keyIndices: Record<string, number> = {};
+    private _keyIndices: Map<string, number> = new Map();
 
     /**
      * Returns the number of elements in the queue. Takes `O(1)` time.
@@ -33,7 +33,7 @@ export class PriorityQueue {
      * Returns `true` if **key** is in the queue and `false` if not.
      */
     has(key: string): boolean {
-        return key in this._keyIndices;
+        return this._keyIndices.has(String(key));
     }
 
     /**
@@ -41,7 +41,7 @@ export class PriorityQueue {
      * then this function returns `undefined`. Takes `O(1)` time.
      */
     priority(key: string): number | undefined {
-        const index = this._keyIndices[key];
+        const index = this._keyIndices.get(String(key));
         if (index !== undefined) {
             return this._arr[index]!.priority;
         }
@@ -68,10 +68,10 @@ export class PriorityQueue {
         const keyIndices = this._keyIndices;
         const keyStr = String(key);
 
-        if (!(keyStr in keyIndices)) {
+        if (!keyIndices.has(keyStr)) {
             const arr = this._arr;
             const index = arr.length;
-            keyIndices[keyStr] = index;
+            keyIndices.set(keyStr, index);
             arr.push({key: keyStr, priority});
             this._decrease(index);
             return true;
@@ -88,7 +88,7 @@ export class PriorityQueue {
         }
         this._swap(0, this._arr.length - 1);
         const min = this._arr.pop()!;
-        delete this._keyIndices[min.key];
+        this._keyIndices.delete(min.key);
         this._heapify(0);
         return min.key;
     }
@@ -98,7 +98,7 @@ export class PriorityQueue {
      * greater than the previous priority, this function will throw an Error.
      */
     decrease(key: string, priority: number): void {
-        const index = this._keyIndices[key];
+        const index = this._keyIndices.get(String(key));
         if (index === undefined) {
             throw new Error(`Key not found: ${key}`);
         }
@@ -154,7 +154,7 @@ export class PriorityQueue {
 
         arr[i] = origArrJ;
         arr[j] = origArrI;
-        keyIndices[origArrJ.key] = i;
-        keyIndices[origArrI.key] = j;
+        keyIndices.set(origArrJ.key, i);
+        keyIndices.set(origArrI.key, j);
     }
 }

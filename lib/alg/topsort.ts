@@ -16,27 +16,27 @@ export class CycleException extends Error {
  * @returns an array of nodes such that for each edge u -> v, u appears before v in the array.
  */
 export function topsort(graph: Graph): string[] {
-    const visited: Record<string, boolean> = {};
-    const stack: Record<string, boolean> = {};
+    const visited = new Set<string>();
+    const stack = new Set<string>();
     const results: string[] = [];
 
     function visit(node: string): void {
-        if (node in stack) {
+        if (stack.has(node)) {
             throw new CycleException();
         }
 
-        if (!(node in visited)) {
-            stack[node] = true;
-            visited[node] = true;
+        if (!visited.has(node)) {
+            stack.add(node);
+            visited.add(node);
             graph.predecessors(node)?.forEach(visit);
-            delete stack[node];
+            stack.delete(node);
             results.push(node);
         }
     }
 
     graph.sinks().forEach(visit);
 
-    if (Object.keys(visited).length !== graph.nodeCount()) {
+    if (visited.size !== graph.nodeCount()) {
         throw new CycleException();
     }
 

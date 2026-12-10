@@ -33,4 +33,13 @@ describe("alg.components", () => {
         const result = components(g).map(xs => xs.sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
         expect(result).toEqual([["a", "b", "c", "d"], ["e", "f"]]);
     });
+
+    it("handles prototype property node ids", () => {
+        const g = new Graph({directed: false});
+        g.setEdge("toString", "constructor");
+        g.setNode("__proto__");
+
+        const result = components(g).map(xs => xs.sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
+        expect(result).toEqual([["__proto__"], ["constructor", "toString"]]);
+    });
 });
