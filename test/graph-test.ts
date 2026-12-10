@@ -173,6 +173,42 @@ describe("Graph", () => {
             const g2 = g.filterNodes((v) => v !== "parent");
             expect(g2.parent("a")).toEqual("root");
         });
+
+        it("promotes a node without recreating a filtered-out empty-string parent", () => {
+            g = new Graph({compound: true});
+            g.setParent("", "root").setParent("child", "");
+
+            const g2 = g.filterNodes((v) => v !== "");
+            expect(g2.nodes().sort()).toEqual(["child", "root"]);
+            expect(g2.parent("child")).toBe("root");
+            expect(g2.children("root")).toEqual(["child"]);
+
+            const g3 = new Graph({compound: true}).setParent("child", "").filterNodes((v) => v !== "");
+            expect(g3.nodes()).toEqual(["child"]);
+            expect(g3.parent("child")).toBeUndefined();
+            expect(g3.children()).toEqual(["child"]);
+        });
+
+        it("retains an empty-string parent when it passes the filter", () => {
+            g = new Graph({compound: true});
+            g.setParent("child", "");
+
+            const g2 = g.filterNodes(() => true);
+            expect(g2.parent("child")).toBe("");
+            expect(g2.children("")).toEqual(["child"]);
+        });
+
+        it("preserves empty-string edge names distinct from unnamed edges", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 7).setEdge("a", "b", 2, "");
+
+                const copy = mg.filterNodes(() => true);
+                expect(copy.edgeCount()).toBe(2);
+                expect(copy.edge("a", "b", "")).toBe(2);
+                expect(copy.edge("a", "b")).toBe(7);
+            }
+        });
     });
 
     describe("setNodes", () => {
@@ -313,6 +349,17 @@ describe("Graph", () => {
             g.setEdge("b", "c");
             g.removeNode("b");
             expect(g.edgeCount()).toBe(0);
+        });
+
+        it("removes incident edges with empty-string names", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 2, "");
+                mg.removeNode("a");
+                expect(mg.edges()).toEqual([]);
+                expect(mg.edgeCount()).toBe(0);
+                expect(mg.nodeEdges("b")).toEqual([]);
+            }
         });
 
         it("removes parent / child relationships for the node", () => {
@@ -712,6 +759,19 @@ describe("Graph", () => {
         it("is chainable", () => {
             expect(g.setEdge("a", "b")).toBe(g);
         });
+
+        it("preserves empty-string edge names distinct from unnamed edges", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 7).setEdge("a", "b", 2, "");
+
+                const named = mg.edges().find((edge) => edge.name === "");
+                expect(named).toEqual({v: "a", w: "b", name: ""});
+                expect(mg.edge(named!)).toBe(2);
+                expect(mg.edge("a", "b")).toBe(7);
+                expect(mg.edgeCount()).toBe(2);
+            }
+        });
     });
 
     describe("setDefaultEdgeLabel", () => {
@@ -849,6 +909,20 @@ describe("Graph", () => {
             expect(g.neighbors("h")).toEqual([]);
         });
 
+        it("removes an empty-string named edge by descriptor without removing its unnamed sibling", () => {
+            for (const directed of [true, false]) {
+                const mg = new Graph({directed, multigraph: true});
+                mg.setEdge("a", "b", 7).setEdge("a", "b", 2, "");
+                const named = mg.edges().find((edge) => edge.name === "");
+
+                expect(named).toBeDefined();
+                mg.removeEdge(named!);
+                expect(mg.hasEdge("a", "b", "")).toBe(false);
+                expect(mg.edge("a", "b")).toBe(7);
+                expect(mg.edgeCount()).toBe(1);
+            }
+        });
+
         it("is chainable", () => {
             g.setEdge("a", "b");
             expect(g.removeEdge("a", "b")).toBe(g);
@@ -895,6 +969,15 @@ describe("Graph", () => {
                 {v: "a", w: "b"}
             ]);
         });
+
+        it("can filter by an empty-string node id", () => {
+            for (const directed of [true, false]) {
+                const graph = new Graph({directed});
+                graph.setEdge("", "a", "target").setEdge("b", "a", "other");
+                expect(graph.inEdges("a", "")?.map((edge) => graph.edge(edge))).toEqual(["target"]);
+                expect(graph.inEdges("a")).toHaveLength(2);
+            }
+        });
     });
 
     describe("outEdges", () => {
@@ -936,6 +1019,16 @@ describe("Graph", () => {
                 {v: "a", w: "b"}
             ]);
             expect(g.outEdges("b", "a")).toEqual([]);
+        });
+
+        it("can filter by an empty-string node id and treats null as unfiltered", () => {
+            for (const directed of [true, false]) {
+                const graph = new Graph({directed});
+                graph.setEdge("a", "", "target").setEdge("a", "b", "other");
+                expect(graph.outEdges("a", "")?.map((edge) => graph.edge(edge))).toEqual(["target"]);
+                expect(graph.outEdges("a")).toHaveLength(2);
+                expect(graph.outEdges("a", null as unknown as string)).toHaveLength(2);
+            }
         });
     });
 
@@ -985,6 +1078,16 @@ describe("Graph", () => {
                 {v: "a", w: "b", name: "foo"},
                 {v: "a", w: "b"}
             ]);
+        });
+
+        it("can filter by an empty-string node id", () => {
+            for (const directed of [true, false]) {
+                const graph = new Graph({directed});
+                graph.setEdge("a", "", "target").setEdge("b", "a", "other");
+                expect(graph.nodeEdges("a", "")?.map((edge) => graph.edge(edge))).toEqual(["target"]);
+                expect(graph.nodeEdges("a")).toHaveLength(2);
+                expect(graph.nodeEdges("b", "")).toEqual([]);
+            }
         });
     });
 });
