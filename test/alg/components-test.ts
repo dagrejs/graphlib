@@ -42,4 +42,23 @@ describe("alg.components", () => {
         const result = components(g).map(xs => xs.sort()).sort((a, b) => a[0]!.localeCompare(b[0]!));
         expect(result).toEqual([["__proto__"], ["constructor", "toString"]]);
     });
+
+    it("traverses deep graphs without overflowing the stack", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `node-${i}`);
+
+        for (const directed of [true, false]) {
+            const g = new Graph({directed}).setPath(nodes);
+            g.setNode("alone");
+            expect(components(g).map(xs => xs.length)).toEqual([nodes.length, 1]);
+        }
+    });
+
+    it("visits successors before predecessors, in depth-first order", () => {
+        const g = new Graph();
+        g.setPath(["a", "b", "c"]);
+        g.setPath(["a", "d", "c"]);
+        g.setPath(["e", "a"]);
+        g.setPath(["f", "b"]);
+        expect(components(g)).toEqual([["a", "b", "c", "d", "f", "e"]]);
+    });
 });

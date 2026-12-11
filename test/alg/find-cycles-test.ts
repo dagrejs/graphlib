@@ -46,6 +46,18 @@ describe("alg.findCycles", () => {
         expect(sort(findCycles(g))).toEqual([["a", "b"], ["c", "d", "e"], ["g"]]);
     });
 
+    it("traverses deep graphs without overflowing the stack", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `node-${i}`);
+
+        for (const directed of [true, false]) {
+            const g = new Graph({directed}).setPath(nodes);
+            expect(findCycles(g)).toEqual([]);
+
+            g.setEdge("node-10000", "node-0");
+            expect(findCycles(g)).toEqual([nodes.slice(0, 10001).reverse()]);
+        }
+    });
+
     describe("undirected", () => {
         it("detects an undirected triangle", () => {
             const g = new Graph({directed: false});

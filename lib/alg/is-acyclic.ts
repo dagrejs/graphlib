@@ -29,13 +29,19 @@ export function isAcyclic(graph: Graph): boolean {
 function isUndirectedAcyclic(graph: Graph): boolean {
     const visited = new Set<string>();
 
-    function hasCycle(v: string, parentEdge?: Edge): boolean {
-        visited.add(v);
-        for (const edge of graph.nodeEdges(v) ?? []) {
-            if (edge === parentEdge) continue;
-            const w = edge.v === v ? edge.w : edge.v;
-            if (visited.has(w) || hasCycle(w, edge)) {
-                return true;
+    function hasCycle(root: string): boolean {
+        const stack: {v: string; parentEdge?: Edge}[] = [{v: root}];
+        visited.add(root);
+        while (stack.length > 0) {
+            const {v, parentEdge} = stack.pop()!;
+            for (const edge of graph.nodeEdges(v) ?? []) {
+                if (edge === parentEdge) continue;
+                const w = edge.v === v ? edge.w : edge.v;
+                if (visited.has(w)) {
+                    return true;
+                }
+                visited.add(w);
+                stack.push({v: w, parentEdge: edge});
             }
         }
         return false;

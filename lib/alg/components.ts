@@ -13,12 +13,17 @@ export function components(graph: Graph): string[][] {
     const cmpts: string[][] = [];
     let cmpt: string[];
 
-    function dfs(v: string): void {
-        if (visited.has(v)) return;
-        visited.add(v);
-        cmpt.push(v);
-        graph.successors(v)?.forEach(dfs);
-        graph.predecessors(v)?.forEach(dfs);
+    function dfs(root: string): void {
+        const stack = [root];
+        while (stack.length > 0) {
+            const v = stack.pop()!;
+            if (visited.has(v)) continue;
+            visited.add(v);
+            cmpt.push(v);
+            // The last node pushed is visited first, so push in reverse order.
+            graph.predecessors(v)?.reverse().forEach(w => stack.push(w));
+            graph.successors(v)?.reverse().forEach(w => stack.push(w));
+        }
     }
 
     graph.nodes().forEach(function (v) {

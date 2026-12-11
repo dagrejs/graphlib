@@ -55,4 +55,15 @@ describe("alg.topsort", () => {
         g.setPath(["toString", "constructor", "__proto__"]);
         expect(topsort(g)).toEqual(["toString", "constructor", "__proto__"]);
     });
+
+    it("traverses deep graphs without overflowing the stack", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `node-${i}`);
+        const g = new Graph().setPath(nodes);
+        expect(topsort(g)).toEqual(nodes);
+
+        g.setEdge("node-10000", "node-0");
+        expect(() => {
+            topsort(g);
+        }).toThrow(CycleException);
+    });
 });

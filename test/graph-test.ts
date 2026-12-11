@@ -190,6 +190,17 @@ describe("Graph", () => {
             expect(g2.parent("a")).toEqual("root");
         });
 
+        it("promotes a node out of many levels of filtered-out parents", () => {
+            g = new Graph({compound: true});
+            for (let i = 0; i < 20000; i++) {
+                g.setParent(`node-${i}`, `node-${i + 1}`);
+            }
+
+            const g2 = g.filterNodes((v) => v === "node-0" || v === "node-20000");
+            expect(g2.parent("node-0")).toBe("node-20000");
+            expect(g2.parent("node-20000")).toBeUndefined();
+        });
+
         it("promotes a node without recreating a filtered-out empty-string parent", () => {
             g = new Graph({compound: true});
             g.setParent("", "root").setParent("child", "");

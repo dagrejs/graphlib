@@ -451,17 +451,12 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
             }
         });
 
-        const parents: Record<string, string | undefined> = Object.create(null);
         const findParent = (v: string): string | undefined => {
-            const parent = this.parent(v);
-            if (parent == null || copy.hasNode(parent)) {
-                parents[v] = parent;
-                return parent;
-            } else if (parent in parents) {
-                return parents[parent];
-            } else {
-                return findParent(parent);
+            let parent = this.parent(v);
+            while (parent != null && !copy.hasNode(parent)) {
+                parent = this.parent(parent);
             }
+            return parent;
         };
 
         if (this._isCompound) {
