@@ -39,6 +39,25 @@ describe("alg.tarjan", () => {
         g.setNode("constructor");
         expect(sort(tarjan(g))).toEqual([["__proto__", "toString"], ["constructor"]]);
     });
+
+    it("traverses deep graphs without overflowing the stack", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `node-${i}`);
+        const reversed = [...nodes].reverse();
+        const g = new Graph().setPath(nodes);
+        expect(tarjan(g)).toEqual(reversed.map(v => [v]));
+
+        g.setEdge("node-19999", "node-0");
+        expect(tarjan(g)).toEqual([reversed]);
+    });
+
+    it("preserves component order across cycles, shared descendants, and multiple roots", () => {
+        const g = new Graph();
+        g.setPath(["a", "b", "c", "b"]);
+        g.setPath(["a", "d", "e", "d"]);
+        g.setEdge("c", "e");
+        g.setPath(["f", "a"]);
+        expect(tarjan(g)).toEqual([["d", "e"], ["c", "b"], ["a"], ["f"]]);
+    });
 });
 
 // A helper that sorts components and their contents

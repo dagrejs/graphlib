@@ -26,6 +26,18 @@ describe("alg.isAcyclic", () => {
         }).toThrow();
     });
 
+    it("traverses deep graphs without overflowing the stack", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `node-${i}`);
+
+        for (const directed of [true, false]) {
+            const g = new Graph({directed}).setPath(nodes);
+            expect(isAcyclic(g)).toBe(true);
+
+            g.setEdge("node-10000", "node-0");
+            expect(isAcyclic(g)).toBe(false);
+        }
+    });
+
     describe("undirected", () => {
         it("returns true if an undirected graph has no cycles", () => {
             const g = new Graph({directed: false});

@@ -7,8 +7,19 @@ interface VisitedEntry {
     index: number;
 }
 
-type VisitNeighbor = (w: string, edge?: Edge) => void;
-type ForEachNeighbor = (visit: VisitNeighbor, v: string, parentEdge?: Edge) => void;
+interface Neighbor {
+    w: string;
+    edge?: Edge;
+}
+
+interface Frame {
+    v: string;
+    entry: VisitedEntry;
+    neighbors: Neighbor[];
+    next: number;
+}
+
+type NeighborFunction = (v: string, parentEdge?: Edge) => Neighbor[];
 
 /**
  * This function is an implementation of Tarjan's algorithm which finds all strongly connected
@@ -24,27 +35,23 @@ type ForEachNeighbor = (visit: VisitNeighbor, v: string, parentEdge?: Edge) => v
  * the ids of all nodes in the component.
  */
 export function tarjan(graph: Graph): string[][] {
-    return tarjanCore(graph, (visit, v) => {
-        graph.successors(v)?.forEach(w => visit(w));
-    });
+    return tarjanCore(graph, v => (graph.successors(v) ?? []).map(w => ({w})));
 }
 
 export function tarjanUndirected(graph: Graph): string[][] {
-    return tarjanCore(graph, (visit, v, parentEdge) => {
-        graph.nodeEdges(v)?.forEach(edge => {
-            if (edge === parentEdge) return;
-            visit(edge.v === v ? edge.w : edge.v, edge);
-        });
-    });
+    return tarjanCore(graph, (v, parentEdge) => (graph.nodeEdges(v) ?? [])
+        .filter(edge => edge !== parentEdge)
+        .map(edge => ({w: edge.v === v ? edge.w : edge.v, edge})));
 }
 
-function tarjanCore(graph: Graph, forEachNeighbor: ForEachNeighbor): string[][] {
+function tarjanCore(graph: Graph, neighborFn: NeighborFunction): string[][] {
     let index = 0;
     const stack: string[] = [];
     const visited = new Map<string, VisitedEntry>(); // node id -> { onStack, lowlink, index }
     const results: string[][] = [];
+    const frames: Frame[] = [];
 
-    function dfs(v: string, parentEdge?: Edge): void {
+    function enter(v: string, parentEdge?: Edge): void {
         const entry: VisitedEntry = {
             onStack: true,
             lowlink: index,
@@ -52,21 +59,14 @@ function tarjanCore(graph: Graph, forEachNeighbor: ForEachNeighbor): string[][] 
         };
         visited.set(v, entry);
         stack.push(v);
+        frames.push({v, entry, neighbors: neighborFn(v, parentEdge), next: 0});
+    }
 
-        forEachNeighbor((w: string, edge?: Edge): void => {
-            if (!visited.has(w)) {
-                dfs(w, edge);
-                const wEntry = visited.get(w);
-                if (wEntry) {
-                    entry.lowlink = Math.min(entry.lowlink, wEntry.lowlink);
-                }
-            } else {
-                const wEntry = visited.get(w);
-                if (wEntry?.onStack) {
-                    entry.lowlink = Math.min(entry.lowlink, wEntry.index);
-                }
-            }
-        }, v, parentEdge);
+    function leave({v, entry}: Frame): void {
+        const parent = frames[frames.length - 1];
+        if (parent) {
+            parent.entry.lowlink = Math.min(parent.entry.lowlink, entry.lowlink);
+        }
 
         if (entry.lowlink === entry.index) {
             const cmpt: string[] = [];
@@ -80,6 +80,25 @@ function tarjanCore(graph: Graph, forEachNeighbor: ForEachNeighbor): string[][] 
                 cmpt.push(w);
             } while (v !== w);
             results.push(cmpt);
+        }
+    }
+
+    function dfs(root: string): void {
+        enter(root);
+        while (frames.length > 0) {
+            const frame = frames[frames.length - 1]!;
+            if (frame.next < frame.neighbors.length) {
+                const {w, edge} = frame.neighbors[frame.next++]!;
+                const wEntry = visited.get(w);
+                if (!wEntry) {
+                    enter(w, edge);
+                } else if (wEntry.onStack) {
+                    frame.entry.lowlink = Math.min(frame.entry.lowlink, wEntry.index);
+                }
+            } else {
+                frames.pop();
+                leave(frame);
+            }
         }
     }
 

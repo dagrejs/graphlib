@@ -19,8 +19,9 @@ export function topsort(graph: Graph): string[] {
     const visited = new Set<string>();
     const stack = new Set<string>();
     const results: string[] = [];
+    const frames: {node: string; predecessors: string[]; next: number}[] = [];
 
-    function visit(node: string): void {
+    function enter(node: string): void {
         if (stack.has(node)) {
             throw new CycleException();
         }
@@ -28,9 +29,21 @@ export function topsort(graph: Graph): string[] {
         if (!visited.has(node)) {
             stack.add(node);
             visited.add(node);
-            graph.predecessors(node)?.forEach(visit);
-            stack.delete(node);
-            results.push(node);
+            frames.push({node, predecessors: graph.predecessors(node) ?? [], next: 0});
+        }
+    }
+
+    function visit(sink: string): void {
+        enter(sink);
+        while (frames.length > 0) {
+            const frame = frames[frames.length - 1]!;
+            if (frame.next < frame.predecessors.length) {
+                enter(frame.predecessors[frame.next++]!);
+            } else {
+                frames.pop();
+                stack.delete(frame.node);
+                results.push(frame.node);
+            }
         }
     }
 
