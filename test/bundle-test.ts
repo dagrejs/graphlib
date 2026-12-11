@@ -23,6 +23,15 @@ describe("bundle", () => {
         expect(g.hasEdge("a", "b")).toBe(true);
     });
 
+    it("exports extractPath and reduce with the other algorithms", () => {
+        const g = new graphlib.Graph();
+        g.setPath(["a", "b", "c"]);
+
+        const paths = graphlib.alg.dijkstra(g, "a");
+        expect(graphlib.alg.extractPath(paths, "a", "c")).toEqual({weight: 2, path: ["a", "b", "c"]});
+        expect(graphlib.alg.reduce(g, "a", "pre", (acc, v) => acc + v, "")).toBe("abc");
+    });
+
     it("can serialize to json and back", () => {
         const g = new graphlib.Graph();
         g.setNode("a");
