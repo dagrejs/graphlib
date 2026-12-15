@@ -1,10 +1,11 @@
 import {Graph} from '../graph.js';
 
 /*
- * A helper that preforms a pre- or post-order traversal on the input graph
+ * A helper that performs a pre- or post-order traversal on the input graph
  * and processes the nodes in the order they are visited. If the graph is
  * undirected then this algorithm will navigate using neighbors. If the graph
- * is directed then this algorithm will navigate using successors.
+ * is directed then this algorithm will navigate using successors by default,
+ * or predecessors for reverse traversal.
  *
  * Order must be one of "pre" or "post".
  */
@@ -13,13 +14,14 @@ export function reduce<T>(
     vs: string | string[],
     order: "pre" | "post",
     fn: (acc: T, v: string) => T,
-    acc: T
+    acc: T,
+    direction: "successors" | "predecessors" = "successors"
 ): T {
     if (!Array.isArray(vs)) {
         vs = [vs];
     }
 
-    const navigation = ((v: string) => (g.isDirected() ? g.successors(v) : g.neighbors(v)) ?? []);
+    const navigation = ((v: string) => (g.isDirected() ? g[direction](v) : g.neighbors(v)) ?? []);
 
     const visited = new Set<string>();
     vs.forEach(function (v) {
