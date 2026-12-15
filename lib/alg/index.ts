@@ -1,3 +1,4 @@
+export {ancestors, descendants} from './reachability.js';
 export {bellmanFord} from './bellman-ford.js';
 export {components} from './components.js';
 export {dijkstra} from './dijkstra.js';
