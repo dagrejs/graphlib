@@ -799,10 +799,21 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
      * @returns edges descriptors list if v is in the graph, or void otherwise.
      */
     nodeEdges(v: string, w?: string): Edge[] | undefined {
-        if (v in this._nodes) {
-            return this.filterEdges(Object.assign(Object.create(null), this._in[v], this._out[v]), v, w);
+        const incoming = this._in[v];
+        const outgoing = this._out[v];
+        if (!incoming || !outgoing) return undefined;
+
+        const edges: Edge[] = [];
+        for (const id in incoming) {
+            const edge = incoming[id]!;
+            if (w == null || edge.v === w) edges.push(edge);
         }
-        return undefined;
+        for (const id in outgoing) {
+            const edge = outgoing[id]!;
+            // Self-loops are already included in the incoming edges.
+            if (edge.v !== edge.w && (w == null || edge.w === w)) edges.push(edge);
+        }
+        return edges;
     }
 
     // Defaults to be set when creating a new node
