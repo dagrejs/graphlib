@@ -1146,6 +1146,20 @@ describe("Graph", () => {
             expect(g.nodeEdges("c")).toEqual([{v: "b", w: "c"}]);
         });
 
+        it.each([true, false])("returns each named self-loop once (directed: %s)", directed => {
+            const graph = new Graph({directed, multigraph: true});
+            graph.setEdge("b", "c");
+            graph.setEdge("b", "b", undefined, "first");
+            graph.setEdge("a", "b");
+            graph.setEdge("b", "b", undefined, "second");
+
+            const first = {v: "b", w: "b", name: "first"};
+            const second = {v: "b", w: "b", name: "second"};
+            expect(graph.nodeEdges("b")).toEqual([first, {v: "a", w: "b"}, second, {v: "b", w: "c"}]);
+            expect(graph.nodeEdges("b", "b")).toEqual([first, second]);
+            expect(graph.nodeEdges("b", "c")).toEqual([{v: "b", w: "c"}]);
+        });
+
         it("works for multigraphs", () => {
             const g = new Graph({multigraph: true});
             g.setEdge("a", "b");
