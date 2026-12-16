@@ -46,6 +46,26 @@ describe("alg.findCycles", () => {
         expect(sort(findCycles(g))).toEqual([["a", "b"], ["c", "d", "e"], ["g"]]);
     });
 
+    it("detects a directed cycle when the empty node ID is first in its component", () => {
+        const g = new Graph().setPath(["a", "b", "", "a"]);
+
+        expect(sort(findCycles(g))).toEqual([["", "a", "b"]]);
+    });
+
+    describe.each([true, false])("with empty node IDs (directed: %s)", (directed) => {
+        it("detects a self-loop on the empty node ID", () => {
+            const g = new Graph({directed}).setEdge("", "");
+
+            expect(findCycles(g)).toEqual([[""]]);
+        });
+
+        it("does not report an empty node ID without a cycle", () => {
+            const g = new Graph({directed}).setEdge("a", "");
+
+            expect(findCycles(g)).toEqual([]);
+        });
+    });
+
     describe("undirected", () => {
         it("detects an undirected triangle", () => {
             const g = new Graph({directed: false});

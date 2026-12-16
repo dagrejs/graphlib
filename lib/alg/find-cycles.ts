@@ -25,7 +25,7 @@ export function findCycles(graph: Graph): CycleNodeIds[] {
 
     return components.filter(function (cmpt) {
         const firstNode = cmpt[0];
-        if (!firstNode) return false;
+        if (firstNode === undefined) return false;
         return cmpt.length > 1
             || (cmpt.length === 1 && (graph.outEdges(firstNode, firstNode) ?? []).length > 0);
     });
