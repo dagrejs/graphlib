@@ -1,6 +1,5 @@
 import {Graph} from '../../lib';
-import {postorder, preorder} from '../../lib/alg';
-import {reduce} from '../../lib/alg/reduce';
+import {postorder, preorder, reduce} from '../../lib/alg';
 
 describe("alg.reduce", () => {
     it("returns the initial accumulator value when the graph is empty",

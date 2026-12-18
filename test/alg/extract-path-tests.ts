@@ -1,6 +1,5 @@
 import {Graph} from '../../lib';
-import {dijkstra} from '../../lib/alg';
-import {extractPath} from '../../lib/alg/extract-path';
+import {dijkstra, extractPath} from '../../lib/alg';
 
 describe("alg.extractPath", () => {
     it("returns weight: 0 and path: [source], from source to source", () => {
