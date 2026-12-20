@@ -104,6 +104,10 @@ export function read<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label>(
 
     json.nodes.forEach(entry => {
         g.setNode(entry.v, entry.value as NodeLabel);
+    });
+
+    // setParent creates missing parents, so insert all nodes in their serialized order first.
+    json.nodes.forEach(entry => {
         if (entry.parent != null) {
             g.setParent(entry.v, entry.parent);
         }
