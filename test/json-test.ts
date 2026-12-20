@@ -47,6 +47,17 @@ describe("json", () => {
         expect(rw(g).edge("a", "b", "foo")).toEqual({foo: "bar"});
     });
 
+    it("preserves node order when a child precedes its parent", () => {
+        const g = new Graph({compound: true})
+            .setNodes(["child", "other", "parent"])
+            .setParent("child", "parent");
+
+        const copy = rw(g);
+        expect(copy.nodes()).toEqual(g.nodes());
+        expect(copy.children()).toEqual(g.children());
+        expect(copy.parent("child")).toBe("parent");
+    });
+
     it("preserves an empty-string parent through JSON serialization", () => {
         const g = new Graph({compound: true}).setParent("child", "");
         const restored = read(JSON.parse(JSON.stringify(write(g))));
