@@ -26,11 +26,11 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
     // v -> edgeObj
     private _in: Record<string, Record<string, Edge>> = Object.create(null);
     // u -> v -> Number
-    private _preds: Record<string, Record<string, number>> = Object.create(null);
+    private _preds: Record<string, Map<string, number>> = Object.create(null);
     // v -> edgeObj
     private _out: Record<string, Record<string, Edge>> = Object.create(null);
     // v -> w -> Number
-    private _sucs: Record<string, Record<string, number>> = Object.create(null);
+    private _sucs: Record<string, Map<string, number>> = Object.create(null);
     // e -> edgeObj
     private _edgeObjs: Record<string, Edge> = Object.create(null);
     // e -> label
@@ -216,9 +216,9 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
             this._children![GRAPH_NODE]![name] = true;
         }
         this._in[name] = Object.create(null);
-        this._preds[name] = Object.create(null);
+        this._preds[name] = new Map();
         this._out[name] = Object.create(null);
-        this._sucs[name] = Object.create(null);
+        this._sucs[name] = new Map();
         ++this._nodeCount;
         return this;
     }
@@ -357,7 +357,8 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
 
     /**
      * Return all nodes that are predecessors of the specified node or undefined if node v is not in
-     * the graph. Behavior is undefined for undirected graphs - use neighbors instead.
+     * the graph. Neighbors are ordered by when they first became adjacent, even for
+     * integer-like IDs. Behavior is undefined for undirected graphs - use neighbors instead.
      * Complexity: O(|V|).
      *
      * @param v - node identifier.
@@ -366,14 +367,15 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
     predecessors(v: string): string[] | undefined {
         const predsV = this._preds[v];
         if (predsV) {
-            return Object.keys(predsV);
+            return Array.from(predsV.keys());
         }
         return undefined;
     }
 
     /**
      * Return all nodes that are successors of the specified node or undefined if node v is not in
-     * the graph. Behavior is undefined for undirected graphs - use neighbors instead.
+     * the graph. Neighbors are ordered by when they first became adjacent, even for
+     * integer-like IDs. Behavior is undefined for undirected graphs - use neighbors instead.
      * Complexity: O(|V|).
      *
      * @param v - node identifier.
@@ -382,7 +384,7 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
     successors(v: string): string[] | undefined {
         const sucsV = this._sucs[v];
         if (sucsV) {
-            return Object.keys(sucsV);
+            return Array.from(sucsV.keys());
         }
         return undefined;
     }
@@ -831,17 +833,16 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
 }
 
 
-function incrementOrInitEntry(map: Record<string, number>, k: string): void {
-    if (map[k]) {
-        map[k]++;
-    } else {
-        map[k] = 1;
-    }
+function incrementOrInitEntry(map: Map<string, number>, k: string): void {
+    map.set(k, (map.get(k) ?? 0) + 1);
 }
 
-function decrementOrRemoveEntry(map: Record<string, number>, k: string): void {
-    if (map[k] !== undefined && !--map[k]) {
-        delete map[k];
+function decrementOrRemoveEntry(map: Map<string, number>, k: string): void {
+    const count = map.get(k)!;
+    if (count === 1) {
+        map.delete(k);
+    } else {
+        map.set(k, count - 1);
     }
 }
 
