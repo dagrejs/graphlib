@@ -2,6 +2,12 @@ import {Graph} from '../../lib';
 import {preorder} from '../../lib/alg';
 
 describe("alg.preorder", () => {
+    it("visits siblings in edge insertion order even with numeric IDs", () => {
+        const g = new Graph();
+        g.setEdge("root", "10").setEdge("root", "2").setEdge("root", "1");
+        expect(preorder(g, "root")).toEqual(["root", "10", "2", "1"]);
+    });
+
     it("returns the root for a singleton graph", () => {
         const g = new Graph();
         g.setNode("a");

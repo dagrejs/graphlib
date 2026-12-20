@@ -589,6 +589,11 @@ describe("Graph", () => {
             expect(g.predecessors("a")).toBeUndefined();
         });
 
+        it("keeps the order of incoming neighbors with numeric IDs", () => {
+            g.setEdge("10", "root").setEdge("a", "root").setEdge("2", "root");
+            expect(g.predecessors("root")).toEqual(["10", "a", "2"]);
+        });
+
         it("returns the predecessors of a node", () => {
             g.setEdge("a", "b");
             g.setEdge("b", "c");
@@ -602,6 +607,19 @@ describe("Graph", () => {
     describe("successors", () => {
         it("returns undefined for a node that is not in the graph", () => {
             expect(g.successors("a")).toBeUndefined();
+        });
+
+        it("keeps a neighbor's place until its last parallel edge is removed", () => {
+            g = new Graph({multigraph: true});
+            g.setEdge("root", "10", 1, "first");
+            g.setEdge("root", "2");
+            g.setEdge("root", "10", 2, "second");
+            g.removeEdge("root", "10", "first");
+            expect(g.successors("root")).toEqual(["10", "2"]);
+
+            g.removeEdge("root", "10", "second");
+            g.setEdge("root", "10");
+            expect(g.successors("root")).toEqual(["2", "10"]);
         });
 
         it("returns the successors of a node", () => {
