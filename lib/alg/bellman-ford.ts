@@ -1,5 +1,5 @@
 import {Graph} from '../graph.js';
-import type {Edge, EdgeFunction, Path, WeightFunction} from '../types.js';
+import type {EdgeFunction, Path, WeightFunction} from '../types.js';
 
 const DEFAULT_WEIGHT_FUNC: WeightFunction = () => 1;
 
@@ -26,60 +26,43 @@ function runBellmanFord(
     edgeFn: EdgeFunction
 ): Record<string, Path> {
     const results: Record<string, Path> = Object.create(null);
-    let didADistanceUpgrade: boolean;
-    let iterations = 0;
     const nodes = g.nodes();
+    const lastDistance: number[] = [];
 
-    const relaxEdge = function (edge: Edge, v: string): void {
-        const w = edge.v === v ? edge.w : edge.v;
-        const uEntry = results[v];
-        const wEntry = results[w];
-        if (!uEntry || !wEntry) return;
-        const edgeWeight = weightFn(edge);
-        if (uEntry.distance + edgeWeight < wEntry.distance) {
-            results[w] = {
-                distance: uEntry.distance + edgeWeight,
-                predecessor: v
-            };
-            didADistanceUpgrade = true;
-        }
-    };
-
-    const relaxAllEdges = function (): void {
-        nodes.forEach(function (vertex) {
-            edgeFn(vertex).forEach(function (edge) {
-                // Keep the original edge for weight lookup, even when traversed in reverse.
-                relaxEdge(edge, vertex);
-            });
-        });
-    };
-
-    // Initialization
-    nodes.forEach(function (v) {
+    for (const v of nodes) {
         const distance = v === source ? 0 : Number.POSITIVE_INFINITY;
-        results[v] = {distance: distance, predecessor: ''};
-    });
-
-    const numberOfNodes = nodes.length;
-
-    // Relax all edges in |V|-1 iterations
-    for (let i = 1; i < numberOfNodes; i++) {
-        didADistanceUpgrade = false;
-        iterations++;
-        relaxAllEdges();
-        if (!didADistanceUpgrade) {
-            // Ιf no update was made in an iteration, Bellman-Ford has finished
-            break;
-        }
+        results[v] = {distance, predecessor: ''};
+        lastDistance.push(Number.POSITIVE_INFINITY);
     }
 
-    // Detect if the graph contains a negative weight cycle
-    if (iterations === numberOfNodes - 1) {
-        didADistanceUpgrade = false;
-        relaxAllEdges();
-        if (didADistanceUpgrade) {
-            throw new Error("The graph contains a negative weight cycle");
+    // Keep node order for equal-cost paths. With fixed edges and weights,
+    // outgoing edges only need another look when the distance decreases.
+    for (let pass = 0; pass < nodes.length; pass++) {
+        let changed = false;
+        for (let i = 0; i < nodes.length; i++) {
+            const v = nodes[i]!;
+            const from = results[v]!;
+            if (from.distance === lastDistance[i]) continue;
+            lastDistance[i] = from.distance;
+
+            edgeFn(v).forEach(edge => {
+                // Keep the original edge for weight lookup, even when traversed in reverse.
+                const w = edge.v === v ? edge.w : edge.v;
+                const to = results[w];
+                if (!to) return;
+                const distance = from.distance + weightFn(edge);
+                if (distance < to.distance) {
+                    // An improvement on pass |V| requires a reachable negative cycle.
+                    if (pass === nodes.length - 1) {
+                        throw new Error("The graph contains a negative weight cycle");
+                    }
+                    to.distance = distance;
+                    to.predecessor = v;
+                    changed = true;
+                }
+            });
         }
+        if (!changed) break;
     }
 
     return results;
