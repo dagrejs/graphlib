@@ -67,11 +67,13 @@ function runFloydWarshall(
         nodes.forEach(function (i) {
             const rowI = results[i];
             if (!rowI) return;
+            const ik = rowI[k];
+            // No path through k can improve this row until i can reach k.
+            if (!ik || ik.distance === Number.POSITIVE_INFINITY) return;
             nodes.forEach(function (j) {
-                const ik = rowI[k];
                 const kj = rowK[j];
                 const ij = rowI[j];
-                if (ik && kj && ij) {
+                if (kj && ij) {
                     const altDistance = ik.distance + kj.distance;
                     if (altDistance < ij.distance) {
                         ij.distance = altDistance;
