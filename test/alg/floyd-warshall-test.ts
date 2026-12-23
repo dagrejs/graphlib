@@ -6,6 +6,18 @@ import {tests as allShortestPathsTest} from './utils/all-shortest-paths-test';
 describe("alg.floydWarshall", () => {
     allShortestPathsTest(floydWarshall);
 
+    it("uses a previously unreachable intermediate once a path to it is found", () => {
+        const g = new Graph();
+        g.setNodes(["a", "b", "c", "d", "isolated"]);
+        g.setEdge("a", "b", 3);
+        g.setEdge("b", "c", -2);
+        g.setEdge("c", "d", 4);
+
+        const paths = floydWarshall(g, weightFn(g));
+        expect(paths.a?.d).toEqual({distance: 5, predecessor: "c"});
+        expect(paths.isolated?.d?.distance).toBe(Number.POSITIVE_INFINITY);
+    });
+
     it("handles negative weights", () => {
         const g = new Graph();
         g.setEdge("a", "b", 1);
