@@ -5,7 +5,7 @@ import {CycleException, topsort} from './topsort.js';
 /**
  * Given a Graph, graph, this function returns true if the graph has no cycles and returns false if it
  * does. This algorithm returns as soon as it detects the first cycle. You can use alg.findCycles
- * to get the actual list of cycles in the graph.
+ * to get groups of nodes that belong to cycles.
  *
  * @param graph - graph to detect whether it acyclic or not.
  * @returns whether graph contain cycles or not.
