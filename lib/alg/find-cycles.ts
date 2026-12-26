@@ -4,16 +4,19 @@ import {tarjan, tarjanUndirected} from './tarjan.js';
 export type CycleNodeIds = string[];
 
 /**
- * Given a Graph, graph, this function returns all nodes that are part of a cycle. As there
- * may be more than one cycle in a graph this function return an array of these cycles,
- * where each cycle is itself represented by an array of ids for each node involved in
- * that cycle.
+ * Groups nodes that belong to cycles. In directed graphs, each group is a strongly
+ * connected component containing a cycle. In undirected graphs, the groups are the
+ * connected components that contain a cycle after all bridges are removed.
+ * In either case, a single node forms a group only if it has a self-loop.
+ *
+ * Cycles that share a node appear in the same group. Consecutive node IDs in a
+ * group need not be adjacent in the graph.
  *
  * Use alg.isAcyclic if you only need to know if a cycle exists.
  * Complexity: O(|V| + |E|).
  *
  * @param graph - graph where to search cycles.
- * @returns cycles list.
+ * @returns an array of groups, each containing the node IDs in one component.
  */
 export function findCycles(graph: Graph): CycleNodeIds[] {
     let components: string[][];

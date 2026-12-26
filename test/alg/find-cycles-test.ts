@@ -30,6 +30,13 @@ describe("alg.findCycles", () => {
         expect(sort(findCycles(g))).toEqual([["a", "b", "c"]]);
     });
 
+    it("groups directed cycles that share a node", () => {
+        const g = new Graph();
+        g.setPath(["a", "b", "a"]);
+        g.setPath(["a", "c", "a"]);
+        expect(sort(findCycles(g))).toEqual([["a", "b", "c"]]);
+    });
+
     it("detects a self-loop created with a named edge in a multigraph", () => {
         const g = new Graph({multigraph: true});
         g.setNode("a");
@@ -37,7 +44,7 @@ describe("alg.findCycles", () => {
         expect(sort(findCycles(g))).toEqual([["a"]]);
     });
 
-    it("returns multiple entries for multiple cycles", () => {
+    it("keeps disjoint cyclic components separate", () => {
         const g = new Graph();
         g.setPath(["a", "b", "a"]);
         g.setPath(["c", "d", "e", "c"]);
@@ -53,6 +60,13 @@ describe("alg.findCycles", () => {
             g.setEdge("b", "c");
             g.setEdge("a", "c");
             expect(sort(findCycles(g))).toEqual([["a", "b", "c"]]);
+        });
+
+        it("groups undirected cycles that share a node", () => {
+            const g = new Graph({directed: false});
+            g.setPath(["a", "b", "c", "a"]);
+            g.setPath(["a", "d", "e", "a"]);
+            expect(sort(findCycles(g))).toEqual([["a", "b", "c", "d", "e"]]);
         });
 
         it("returns no cycles for an undirected tree", () => {
