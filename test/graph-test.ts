@@ -214,6 +214,26 @@ describe("Graph", () => {
             expect(g2.children("")).toEqual(["child"]);
         });
 
+        it("preserves default node and edge labels for later additions", () => {
+            const nodeLabel = jest.fn((v: string) => `node-${v}`);
+            const edgeLabel = jest.fn((v: string, w: string) => `edge-${v}-${w}`);
+            g.setDefaultNodeLabel(nodeLabel);
+            g.setDefaultEdgeLabel(edgeLabel);
+            g.setEdge("a", "b", "existing");
+            nodeLabel.mockClear();
+            edgeLabel.mockClear();
+
+            const g2 = g.filterNodes(() => true);
+            expect(nodeLabel).not.toHaveBeenCalled();
+            expect(edgeLabel).not.toHaveBeenCalled();
+            expect(g2.edge("a", "b")).toBe("existing");
+
+            g2.setNode("c");
+            g2.setEdge("b", "c");
+            expect(g2.node("c")).toBe("node-c");
+            expect(g2.edge("b", "c")).toBe("edge-b-c");
+        });
+
         it("preserves empty-string edge names distinct from unnamed edges", () => {
             for (const directed of [true, false]) {
                 const mg = new Graph({directed, multigraph: true});

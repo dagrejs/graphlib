@@ -438,6 +438,8 @@ export class Graph<GraphLabel = Label, NodeLabel = Label, EdgeLabel = Label> {
         });
 
         copy.setGraph(this.graph()!);
+        copy._defaultNodeLabelFn = this._defaultNodeLabelFn;
+        copy._defaultEdgeLabelFn = this._defaultEdgeLabelFn;
 
         Object.entries(this._nodes).forEach(([v, value]) => {
             if (filter(v)) {
